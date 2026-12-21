@@ -11,6 +11,7 @@ One Modal app per locked template. Caps, params, models and pinned revisions com
 
 ## Guarantees
 
+- Weights are downloaded by a separate CPU-only app (`weights.py`), so no GPU function has network access.
 - GPU functions run with `block_network=True`. Weights are read from the `execpod-weights` volume and
   inputs arrive as function arguments. No user code, no shell, `trust_remote_code=False`.
 - Billing window: handler start → handler end (`time.monotonic_ns`). Model load inside the handler is
@@ -32,7 +33,7 @@ uv run pytest -q                 # unit tests, no GPU needed
 uv run ruff check . && uv run ruff format --check .
 
 modal setup                      # once, stores a Modal token
-modal run batch_inference.py::download_weights   # once per model revision
+modal run weights.py              # CPU-only app: downloads every model at its pinned revision
 modal deploy batch_inference.py
 modal run batch_inference.py --fixture tests/fixtures/batch_small.jsonl   # smoke test
 

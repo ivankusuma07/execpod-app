@@ -23,8 +23,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
       - run: uv run pytest -q
+      - run: uv run modal run weights.py
       - run: |
           for app in batch_inference embedding light_finetune; do
-            uv run modal run "$app.py::download_weights"
             uv run modal deploy "$app.py"
           done

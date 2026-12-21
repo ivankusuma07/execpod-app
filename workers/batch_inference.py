@@ -1,7 +1,7 @@
 """batch-inference@1.0.0 — vLLM on L4, JSONL {"id","prompt"} → JSONL {"id","completion","finish_reason"}.
 
 Deploy:   modal deploy workers/batch_inference.py
-Weights:  modal run workers/batch_inference.py::download_weights
+Weights:  modal run workers/weights.py
 Smoke:    modal run workers/batch_inference.py --fixture tests/fixtures/batch_small.jsonl
 """
 
@@ -19,8 +19,6 @@ from common.metering import Meter
 from common.modal_base import (
     OUTPUTS_ROOT,
     WEIGHTS_ROOT,
-    download,
-    download_image,
     finish_image,
     outputs_volume,
     weights_volume,
@@ -153,11 +151,6 @@ def work(llm: Any, rows: list[dict[str, str]], params: dict[str, Any], meter: Me
 
 
 # ---------------------------------------------------------------- Modal functions
-@app.function(image=download_image, volumes={WEIGHTS_ROOT: weights_volume}, timeout=3600)
-def download_weights() -> list[str]:
-    return download(TEMPLATE_ID)
-
-
 @app.function(
     image=image,
     gpu=TPL["gpu_type"],

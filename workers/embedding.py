@@ -1,7 +1,7 @@
 """embedding@1.0.0 — sentence-transformers on L4, {"texts": [...]} → JSON vectors or .npy.
 
 Deploy:   modal deploy workers/embedding.py
-Weights:  modal run workers/embedding.py::download_weights
+Weights:  modal run workers/weights.py
 Smoke:    modal run workers/embedding.py --fixture tests/fixtures/embedding_small.json
 """
 
@@ -20,8 +20,6 @@ from common.metering import Meter
 from common.modal_base import (
     OUTPUTS_ROOT,
     WEIGHTS_ROOT,
-    download,
-    download_image,
     finish_image,
     outputs_volume,
     weights_volume,
@@ -134,11 +132,6 @@ def work(model: Any, texts: list[str], params: dict[str, Any], meter: Meter) -> 
 
 
 # ---------------------------------------------------------------- Modal functions
-@app.function(image=download_image, volumes={WEIGHTS_ROOT: weights_volume}, timeout=3600)
-def download_weights() -> list[str]:
-    return download(TEMPLATE_ID)
-
-
 @app.function(
     image=image,
     gpu=TPL["gpu_type"],

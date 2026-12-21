@@ -1,7 +1,7 @@
 """light-finetune@1.0.0 — LoRA (peft) on A10G, JSONL {"prompt","completion"} → zip(adapter + loss curve).
 
 Deploy:   modal deploy workers/light_finetune.py
-Weights:  modal run workers/light_finetune.py::download_weights
+Weights:  modal run workers/weights.py
 Smoke:    modal run workers/light_finetune.py --fixture tests/fixtures/finetune_small.jsonl
 """
 
@@ -22,8 +22,6 @@ from common.metering import Meter
 from common.modal_base import (
     OUTPUTS_ROOT,
     WEIGHTS_ROOT,
-    download,
-    download_image,
     finish_image,
     outputs_volume,
     weights_volume,
@@ -203,11 +201,6 @@ def work(engine: Any, rows: list[dict[str, str]], params: dict[str, Any], meter:
 
 
 # ---------------------------------------------------------------- Modal functions
-@app.function(image=download_image, volumes={WEIGHTS_ROOT: weights_volume}, timeout=3600)
-def download_weights() -> list[str]:
-    return download(TEMPLATE_ID)
-
-
 @app.function(
     image=image,
     gpu=TPL["gpu_type"],
