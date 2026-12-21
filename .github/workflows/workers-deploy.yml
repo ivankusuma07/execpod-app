@@ -1,0 +1,30 @@
+name: workers-deploy
+# Manual only. Deploys the Modal apps to the per-network Modal environment.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Modal environment
+        type: choice
+        options: [testnet, mainnet]
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    defaults: { run: { working-directory: workers } }
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      MODAL_ENVIRONMENT: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+      - run: |
+          for app in batch_inference embedding light_finetune; do
+            uv run modal run "$app.py::download_weights"
+            uv run modal deploy "$app.py"
+          done
