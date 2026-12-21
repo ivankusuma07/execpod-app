@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/dist
+**/.next
+contracts/lib
+contracts/out
+workers
+*.html
+*.md

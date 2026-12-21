@@ -1,0 +1,22 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+# foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
+# os
+.DS_Store
+Thumbs.db
