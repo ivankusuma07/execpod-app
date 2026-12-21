@@ -1,0 +1,31 @@
+{
+  "name": "@execpod/facilitator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@execpod/shared": "workspace:*",
+    "@hono/node-server": "2.1.13",
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "hono": "5.0.3",
+    "pino": "10.4.0",
+    "postgres": "4.3.0",
+    "viem": "2.58.14",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "4.23.16",
+    "vitest": "5.1.2"
+  }
+}
