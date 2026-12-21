@@ -26,8 +26,10 @@ class ParamError(ValueError):
 @cache
 def load_spec() -> dict[str, Any]:
     for p in _CANDIDATES:
-        if p.is_file():
+        try:
             return json.loads(p.read_text(encoding="utf-8"))
+        except (FileNotFoundError, PermissionError, NotADirectoryError):
+            continue
     raise FileNotFoundError("templates.json not found")
 
 
