@@ -3,6 +3,7 @@ on:
   push:
     branches: [main, "phase-*"]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   node:
@@ -17,6 +18,48 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+
+  contracts:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: contracts } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.11.0 }
+      - run: forge fmt --check
+      - run: forge build --deny warnings
+      - run: forge test -vv
+        env: { FOUNDRY_PROFILE: ci }
+      - run: forge snapshot --check --no-match-contract Invariant --no-match-test testFuzz
+      - name: Coverage >= 95% (Section 16)
+        run: |
+          forge coverage --no-match-coverage "(test|script|lib)/" --report summary | tee coverage.txt
+          awk -F'|' '/^\| Total/ { v = $3; gsub(/[ %]/, "", v); split(v, a, "("); print "line coverage " a[1] "%"; if (a[1] + 0 < 95) exit 1 }' coverage.txt
+      - name: Shared ABI matches the build
+        working-directory: .
+        run: node packages/shared/scripts/gen-abi.mjs && git diff --exit-code packages/shared/src/abi.generated.ts
+
+  fork-e2e:
+    # Full paid-job loop on an Anvil fork of Robinhood Chain Testnet (real Permit2 + upto proxy).
+    # Depends on the public testnet RPC, so it runs on demand and on pushes to main.
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.11.0 }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: forge build
+        working-directory: contracts
+      - run: pnpm vitest run test/fork.e2e.test.ts
+        working-directory: apps/api
+        env: { RUN_FORK_TESTS: "1" }
 
   workers:
     runs-on: ubuntu-latest
