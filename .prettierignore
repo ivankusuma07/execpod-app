@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+**/dist
+**/.next
+contracts/lib
+contracts/out
+workers
+*.html
+*.md
+packages/shared/src/abi.generated.ts

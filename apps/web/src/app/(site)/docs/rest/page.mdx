@@ -1,0 +1,14 @@
+import { OpenApiReference } from "@/components/docs/openapi-reference";
+
+export const metadata = {
+  title: "REST API",
+  description: "ExecPod REST API reference, generated from the API's own Zod schemas.",
+};
+
+# REST API
+
+This page is generated from the same Zod schemas the API validates with. Free endpoints need no wallet. `POST /v1/jobs` is paid with x402 `upto`: the first call returns `402` with payment requirements, and the retry carries the signed payment header.
+
+Private outputs need either the short-lived `access_token` from the `202` (as `Authorization: Bearer …`) or an EIP-191 signature by the requester of `ExecPod output access <job_id> <timestamp>`, sent as `x-execpod-signature` and `x-execpod-timestamp` and valid for 5 minutes.
+
+<OpenApiReference />

@@ -1,0 +1,36 @@
+export const metadata = {
+  title: "Docs",
+  description: "How ExecPod runs GPU jobs paid per second in USDG, and how to verify every receipt.",
+};
+
+# ExecPod docs
+
+ExecPod runs short GPU jobs on managed Modal serverless GPUs. You pay per second in USDG on Robinhood Chain through x402 `upto`, and every charged job gets a receipt in `ExecPodReceiptRegistry`. There are no accounts, API keys or pods to manage.
+
+> ExecPod is not trustless compute. The GPUs run on Modal. A receipt proves what was recorded and paid; it does not prove the GPU work itself. The contracts are unaudited.
+
+## How a job works
+
+1. **Quote (free).** `POST /v1/quote` validates the request and returns an estimate and the worst-case cost. No wallet needed.
+2. **Sign a ceiling.** `POST /v1/jobs` answers `402` with x402 `upto` payment requirements. Your wallet signs a Permit2 authorization for at most `max_usdg`. Nothing moves yet.
+3. **Run.** The worker runs on its template's GPU with an effective timeout no longer than both your `max_seconds` and what `max_usdg` can pay for.
+4. **Settle and record.** The facilitator settles the metered cost, never more than the ceiling. A relayer writes the receipt on-chain with the payment transaction hash.
+
+## Templates
+
+v1 has exactly three locked templates. Arbitrary code is not accepted.
+
+| Template          | GPU  | What it does                                                 |
+| ----------------- | ---- | ------------------------------------------------------------ |
+| `batch-inference` | L4   | JSONL prompts → JSONL completions                            |
+| `embedding`       | L4   | JSON texts → vectors (JSON or `.npy`)                        |
+| `light-finetune`  | A10G | JSONL prompt/completion pairs → LoRA adapter (`adapter.zip`) |
+
+Caps and parameters are listed under [Limits](/docs/limits).
+
+## Where to start
+
+- An agent with MCP: [Quickstart](/docs/quickstart).
+- Your own TypeScript code: [SDK](/docs/sdk).
+- Any language: [REST API](/docs/rest).
+- Try it in the browser: the [Playground](/playground) quotes without a wallet.

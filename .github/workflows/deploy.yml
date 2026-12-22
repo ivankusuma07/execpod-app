@@ -1,0 +1,72 @@
+name: deploy
+# Manual only (Section 16: mainnet deploy jobs are manual). Builds images, pushes to GHCR,
+# then pulls them on the VPS, runs migrations as a one-off container and restarts the stack.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target
+        type: choice
+        options: [testnet, mainnet]
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [api, facilitator]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/node.Dockerfile
+          build-args: APP=${{ matrix.app }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/execpod-${{ matrix.app }}:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/execpod-${{ matrix.app }}:${{ inputs.environment }}
+
+  vps:
+    needs: images
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy compose files
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: deploy/docker-compose.yml,deploy/Caddyfile
+          target: /opt/execpod
+          strip_components: 1
+      - name: Pull, migrate, restart
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          TAG: ${{ github.sha }}
+          GHCR_OWNER: ${{ github.repository_owner }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: TAG,GHCR_OWNER
+          script: |
+            set -euo pipefail
+            cd /opt/execpod
+            export TAG GHCR_OWNER
+            docker compose --env-file .env pull
+            docker compose --env-file .env --profile migrate run --rm migrate
+            docker compose --env-file .env up -d --remove-orphans
+            docker image prune -f

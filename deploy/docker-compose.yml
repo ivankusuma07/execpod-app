@@ -1,0 +1,108 @@
+# ExecPod VPS stack (Section 17). Secrets come from /opt/execpod/.env (mode 600), never the image.
+name: execpod
+
+x-app: &app
+  restart: unless-stopped
+  env_file: /opt/execpod/.env
+  networks: [internal]
+  logging: { driver: json-file, options: { max-size: "20m", max-file: "5" } }
+
+services:
+  api:
+    <<: *app
+    image: ghcr.io/${GHCR_OWNER:-execpod}/execpod-api:${TAG:-latest}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+      s3: { condition: service_started }
+      facilitator: { condition: service_started }
+    environment:
+      PORT: "8787"
+      DATABASE_URL: postgres://execpod:${POSTGRES_PASSWORD}@postgres:5432/execpod
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://s3:9000
+      X402_FACILITATOR_URL: http://facilitator:8788
+      RUN_MIGRATIONS: "false"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/v1/health"]
+      interval: 30s
+
+  migrate:
+    <<: *app
+    image: ghcr.io/${GHCR_OWNER:-execpod}/execpod-api:${TAG:-latest}
+    restart: "no"
+    command: ["node", "dist/db/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://execpod:${POSTGRES_PASSWORD}@postgres:5432/execpod
+    depends_on:
+      postgres: { condition: service_healthy }
+    profiles: [migrate]
+
+  facilitator:
+    <<: *app
+    image: ghcr.io/${GHCR_OWNER:-execpod}/execpod-facilitator:${TAG:-latest}
+    # Exactly one instance; settles are also serialized by a Postgres advisory lock.
+    deploy: { replicas: 1 }
+    environment:
+      PORT: "8788"
+      DATABASE_URL: postgres://execpod:${POSTGRES_PASSWORD}@postgres:5432/execpod
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks: [internal]
+    environment:
+      POSTGRES_USER: execpod
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: execpod
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U execpod"]
+      interval: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [internal]
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+
+  s3:
+    image: chrislusf/seaweedfs:4.58
+    # S3 gateway; the identity file is generated from env at start (SeaweedFS does not expand env vars).
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf %s "{\"identities\":[{\"name\":\"execpod\",\"credentials\":[{\"accessKey\":\"$$S3_ACCESS_KEY_ID\",\"secretKey\":\"$$S3_SECRET_ACCESS_KEY\"}],\"actions\":[\"Read\",\"Write\",\"List\",\"Tagging\",\"Admin\"]}]}" > /tmp/s3.json &&
+        exec weed server -dir=/data -ip.bind=0.0.0.0 -s3 -s3.port=9000 -s3.config=/tmp/s3.json
+    restart: unless-stopped
+    networks: [internal]
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+    volumes: [s3data:/data]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    networks: [internal]
+    ports: ["80:80", "443:443"]
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      FILES_DOMAIN: ${FILES_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on: [api, s3]
+
+# Postgres, Redis and S3 are only on the internal network; only Caddy publishes ports.
+networks:
+  internal: {}
+
+volumes:
+  pgdata: {}
+  redisdata: {}
+  s3data: {}
+  caddydata: {}

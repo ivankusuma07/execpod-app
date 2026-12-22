@@ -1,0 +1,88 @@
+{
+  "$comment": "Single source of truth for template caps, params and pricing inputs. Read by packages/shared (TS) and workers/common/spec.py (Python). Bump a template's version when anything that affects output changes.",
+  "modal_gpu_rates": {
+    "$comment": "Modal list price in micro-USD per GPU second (https://modal.com/pricing, read 2026-12-21). Modal lists the A10G as 'Nvidia A10'.",
+    "L4": 206,
+    "A10G": 275,
+    "L40S": 553
+  },
+  "templates": {
+    "batch-inference": {
+      "version": "1.0.0",
+      "gpu_type": "L4",
+      "modal_app": "execpod-batch-inference",
+      "modal_function": "run",
+      "hard_cap_sec": 600,
+      "min_timeout_sec": 30,
+      "input_format": "jsonl",
+      "max_input_bytes": 2097152,
+      "max_items": 1000,
+      "limits": { "max_prompt_tokens": 4096 },
+      "models": [
+        {
+          "id": "Qwen/Qwen2.5-7B-Instruct",
+          "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+          "enabled": true
+        }
+      ],
+      "params": {
+        "max_tokens": { "type": "integer", "minimum": 1, "maximum": 1024, "default": 256 },
+        "temperature": { "type": "number", "minimum": 0, "maximum": 2, "default": 0.7 },
+        "top_p": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 1 },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "default": 0 }
+      },
+      "quote": { "measured": false, "load_ms": 45000, "per_item_ms": 40, "per_token_ms": 0.6 }
+    },
+    "embedding": {
+      "version": "1.0.0",
+      "gpu_type": "L4",
+      "modal_app": "execpod-embedding",
+      "modal_function": "run",
+      "hard_cap_sec": 300,
+      "min_timeout_sec": 20,
+      "input_format": "json_texts",
+      "max_input_bytes": 8388608,
+      "max_items": 10000,
+      "limits": { "max_text_tokens": 512 },
+      "models": [
+        {
+          "id": "BAAI/bge-large-en-v1.5",
+          "revision": "d4aa6901d3a41ba39fb536a557fa166f842b0e09",
+          "enabled": true
+        }
+      ],
+      "params": {
+        "normalize": { "type": "boolean", "default": true },
+        "output_format": { "type": "string", "enum": ["json", "npy"], "default": "json" }
+      },
+      "quote": { "measured": false, "load_ms": 8000, "per_item_ms": 2, "per_token_ms": 0.01 }
+    },
+    "light-finetune": {
+      "version": "1.0.0",
+      "gpu_type": "A10G",
+      "modal_app": "execpod-light-finetune",
+      "modal_function": "run",
+      "hard_cap_sec": 1800,
+      "min_timeout_sec": 60,
+      "input_format": "jsonl",
+      "max_input_bytes": 5242880,
+      "max_items": 2000,
+      "limits": {},
+      "models": [
+        {
+          "id": "Qwen/Qwen2.5-1.5B-Instruct",
+          "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+          "enabled": true
+        }
+      ],
+      "params": {
+        "epochs": { "type": "integer", "minimum": 1, "maximum": 3, "default": 1 },
+        "rank": { "type": "integer", "minimum": 4, "maximum": 16, "default": 8 },
+        "lr": { "type": "number", "minimum": 0.00001, "maximum": 0.0005, "default": 0.0002 },
+        "max_seq_len": { "type": "integer", "minimum": 16, "maximum": 1024, "default": 512 },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "default": 0 }
+      },
+      "quote": { "measured": false, "load_ms": 20000, "per_item_ms": 150, "per_token_ms": 0.3 }
+    }
+  }
+}

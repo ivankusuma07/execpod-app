@@ -1,0 +1,40 @@
+{
+  "name": "@execpod/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./templates.json": "./src/templates.json",
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src/templates.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "gen:abi": "node scripts/gen-abi.mjs"
+  },
+  "dependencies": {
+    "viem": "2.58.14",
+    "zod": "4.6.7",
+    "zod-openapi": "6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "vitest": "5.1.2"
+  }
+}

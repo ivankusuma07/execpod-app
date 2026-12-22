@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+/*
+ * ExecPod design tokens. Light, utilitarian, one accent (Signal Green), status colours only where
+ * functional. Taken from the design reference (ExecPod landing page.html).
+ */
+@theme {
+  --color-page: #f3f5f1;
+  --color-surface: #fafbf9;
+  --color-wash: #e8ece5;
+  --color-line: #dfe4dc;
+  --color-line-strong: #b5bfb2;
+  --color-line-dashed: #cbd3c8;
+  --color-ink: #0b0f0c;
+  --color-ink-soft: #2e352f;
+  --color-muted: #5e665f;
+  --color-faint: #7d857e;
+  --color-green: #22c55e;
+  --color-green-hover: #16a34a;
+  --color-green-ink: #15803d;
+  --color-green-wash: #eef7f0;
+  --color-green-tint: #f2faf4;
+  --color-green-line: #cfe8d6;
+  --color-amber: #b45309;
+  --color-amber-wash: #fdf6ec;
+  --color-amber-line: #f3d9b1;
+  --color-amber-ink: #92400e;
+  --color-red: #dc2626;
+  --color-red-wash: #fef2f2;
+  --color-red-line: #f5c2c2;
+
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --animate-tick: tick 40s linear infinite;
+  @keyframes tick {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+  }
+  a {
+    @apply text-ink no-underline transition-colors hover:text-green-ink;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-green-ink);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgba(34, 197, 94, 0.25);
+  }
+  pre {
+    margin: 0;
+  }
+}
+
+@layer components {
+  /* Cut-corner frames: an outer 1px "border" colour with a clipped inner panel. */
+  .cut {
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  }
+  .cut-s {
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .lbl {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--color-muted);
+    text-transform: uppercase;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--color-green-ink);
+  }
+  .h-display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  .inp {
+    box-sizing: border-box;
+    width: 100%;
+    background: var(--color-page);
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    padding: 11px 12px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--color-ink);
+    min-height: 44px;
+  }
+  .inp.mono {
+    font-family: var(--font-mono);
+  }
+  .inp:hover {
+    border-color: var(--color-line-strong);
+  }
+  .inp[aria-invalid="true"] {
+    border-color: var(--color-red);
+  }
+  .dt {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .dt td,
+  .dt th {
+    border-bottom: 1px solid var(--color-line);
+    padding: 14px 16px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .dt th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--color-muted);
+    font-weight: 400;
+    text-transform: uppercase;
+    background: var(--color-page);
+  }
+  .dt tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .dt tbody tr:hover td {
+    background: var(--color-page);
+  }
+  details summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  details summary::-webkit-details-marker {
+    display: none;
+  }
+  details[open] .pm {
+    transform: rotate(45deg);
+  }
+  .tick-mask {
+    mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  }
+  .prose-docs {
+    color: var(--color-ink-soft);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

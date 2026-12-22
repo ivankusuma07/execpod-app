@@ -1,0 +1,18 @@
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:8787 {
+		header_up X-Forwarded-For {remote_host}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+}
+
+# Pre-signed GET/PUT URLs for artifacts; the S3 gateway validates the signature.
+{$FILES_DOMAIN} {
+	reverse_proxy s3:9000 {
+		header_up Host {host}
+	}
+}

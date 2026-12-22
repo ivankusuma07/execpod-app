@@ -1,0 +1,19 @@
+# Only the web app and the workspace packages it builds from are needed on Vercel.
+.env*
+!.env.example
+/contracts
+/workers
+/deploy
+/docs
+**/node_modules
+**/.next
+**/dist
+**/test-results
+**/playwright-report
+*.tsbuildinfo
+# Untracked design references in the repo root
+/*.html
+/*.jpg
+/*.svg
+/foundry.lock
+/execpod-dev-brief-v2.md

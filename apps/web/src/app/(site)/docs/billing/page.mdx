@@ -1,0 +1,43 @@
+import { LimitsTable } from "@/components/docs/data";
+
+export const metadata = {
+  title: "Billing & charge policy",
+  description: "Per-second USDG pricing, the x402 upto ceiling, and when ExecPod charges $0.",
+};
+
+# Billing & charge policy
+
+## Pricing
+
+Each template runs on one GPU class with a fixed price per second in USDG, published by `GET /v1/templates`. Prices are stored as integer micro-USDG (6 decimals).
+
+```text
+cost_base_units = ceil(duration_ms × price_per_sec_micro / 1000)
+```
+
+The minimum billable time is 1 second. Model load time is billed, and the quote shows it separately. The cost can never exceed the ceiling you signed.
+
+## The `upto` ceiling
+
+You sign a Permit2 authorization for at most `max_usdg`. ExecPod settles the metered cost, which may be any amount up to the ceiling. The unused part of the authorization is never charged. The job's effective timeout is the smallest of your `max_seconds`, the template's hard cap, and the time `max_usdg` can pay for.
+
+## Charge policy
+
+| Outcome                                                                                         | Example                                           | Charged                                                                 | Receipt on-chain           |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------- |
+| Rejected before payment                                                                         | invalid JSON, over size cap, unknown model        | $0 (no 402 issued)                                                      | No                         |
+| `completed`                                                                                     | normal                                            | metered cost                                                            | Yes                        |
+| `timeout` — hit user `max_seconds` or spend ceiling                                             | long prompts                                      | metered cost (= cap)                                                    | Yes, `status = timeout`    |
+| `failed_infra`                                                                                  | Modal error, preemption, OOM within caps, our bug | **$0**                                                                  | No (logged off-chain only) |
+| `failed_user` — only errors that caps cannot pre-validate, e.g. dataset rows tokenizing to zero | rare                                              | $0 [DEFAULT]                                                            | No                         |
+| Settlement failure                                                                              | facilitator tx reverts                            | job output still delivered; status `settle_failed`, alert ops; retry 3× | After successful retry     |
+
+Output for a `completed` job is only released after settlement succeeds or is pending with a transaction hash.
+
+## Gas
+
+Job payments need no ETH from you: the facilitator submits the settlement. The only transaction you pay gas for is the one-time USDG approval to Permit2.
+
+## Current prices and caps
+
+<LimitsTable />

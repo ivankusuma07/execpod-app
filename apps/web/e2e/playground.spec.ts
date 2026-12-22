@@ -1,0 +1,68 @@
+import { apiDown, apiEmpty, expect, test, WRONG_NETWORK_WALLET } from "./fixtures";
+
+test("read-only quote without a wallet", async ({ page }) => {
+  const quotes: unknown[] = [];
+  await apiEmpty(page, (route, path) => {
+    if (path === "/v1/quote" && route.request().method() === "POST")
+      quotes.push(route.request().postDataJSON());
+  });
+  await page.goto("/playground");
+  await expect(page.getByTestId("quote-est")).toHaveText("≈ 0.010327");
+  await expect(page.getByTestId("run-panel")).toHaveAttribute("data-phase", "disconnected");
+  const body = quotes.at(-1) as Record<string, unknown>;
+  expect(body.template_id).toBe("batch-inference");
+  expect(body.max_usdg).toBe("0.50");
+  expect(typeof body.input).toBe("string");
+});
+
+test("quotes are debounced while typing", async ({ page }) => {
+  let calls = 0;
+  await apiEmpty(page, (route, path) => {
+    if (path === "/v1/quote" && route.request().method() === "POST") calls++;
+  });
+  await page.goto("/playground");
+  await expect(page.getByTestId("quote-est")).toHaveText("≈ 0.010327");
+  const before = calls;
+  await page.getByLabel("max_usdg").pressSequentially("123", { delay: 50 });
+  await expect(page.getByText("up to date")).toBeVisible();
+  expect(calls - before).toBe(1);
+});
+
+test("invalid input is caught in the browser and never quoted", async ({ page }) => {
+  let quoted = 0;
+  await apiEmpty(page, (route, path) => {
+    if (path === "/v1/quote") quoted++;
+  });
+  await page.goto("/playground");
+  await page.getByRole("radio", { name: /^embedding/ }).click();
+  await page.getByRole("radio", { name: "Paste" }).click();
+  quoted = 0;
+  await page.getByLabel("Paste input").fill('{"texts": 5}');
+  await expect(page.getByTestId("input-meta")).toContainText('Expected {"texts"');
+  await page.waitForTimeout(700);
+  expect(quoted).toBe(0);
+  await expect(page.getByTestId("quote-est")).toHaveText("—");
+});
+
+test("API down: the playground says so and still shows the template spec", async ({ page }) => {
+  await apiDown(page);
+  await page.goto("/playground");
+  await expect(page.getByText("The ExecPod API is unreachable.")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^light-finetune/ })).toContainText("A10G");
+});
+
+test("wrong-network wallet gets a switch prompt, not a pay button", async ({ page }) => {
+  await page.addInitScript(WRONG_NETWORK_WALLET);
+  await apiEmpty(page);
+  await page.goto("/playground");
+  await page.getByTestId("run-panel").getByRole("button", { name: "Connect wallet" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("button", { name: /MetaMask|Browser Wallet|Injected/i })
+    .first()
+    .click();
+  await expect(page.getByTestId("run-panel")).toHaveAttribute("data-phase", "wrong_network");
+  await expect(page.getByTestId("run-notice")).toContainText("Switch to");
+  await expect(page.getByRole("button", { name: /^Switch to / })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run paid job" })).toHaveCount(0);
+});

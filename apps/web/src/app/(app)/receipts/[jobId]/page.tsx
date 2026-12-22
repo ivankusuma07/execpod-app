@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ReceiptVerifier } from "@/components/receipt/verifier";
+import { Frame } from "@/components/ui/frame";
+
+type Props = { params: Promise<{ jobId: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { jobId } = await params;
+  return { title: `Receipt ${jobId.slice(0, 10)}…`, robots: { index: false } };
+}
+
+export default async function ReceiptPage({ params }: Props) {
+  const { jobId } = await params;
+  if (!/^0x[0-9a-fA-F]{64}$/.test(jobId)) {
+    return (
+      <section className="mx-auto max-w-[1240px] px-6 py-16">
+        <Frame className="p-6" role="alert">
+          <h1 className="m-0 mb-1 text-lg font-semibold">Not a job ID</h1>
+          <p className="m-0 text-sm text-muted">
+            Job IDs are 0x followed by 64 hex characters.{" "}
+            <Link href="/explorer" className="text-green-ink underline underline-offset-2">
+              Search the explorer
+            </Link>
+          </p>
+        </Frame>
+      </section>
+    );
+  }
+  return <ReceiptVerifier jobId={jobId} />;
+}
