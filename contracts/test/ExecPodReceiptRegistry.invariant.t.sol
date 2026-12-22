@@ -13,6 +13,7 @@ contract RegistryHandler is Test {
     address[] internal relayers;
 
     uint256 public events; // JobReceiptRecorded events observed
+    uint256 public unpausedValidAttempts; // valid relayer writes tried while unpaused
     bytes32[] public jobIds;
     mapping(bytes32 => bytes32) public firstWrite; // keccak of the receipt as first stored
 
@@ -32,6 +33,7 @@ contract RegistryHandler is Test {
         if (r.templateId == bytes32(0)) r.templateId = keccak256("embedding@1.0.0");
         if (r.durationMs == 0) r.durationMs = 1;
         r.status = statusSeed % 2 == 0 ? I.JobStatus.Completed : I.JobStatus.Timeout;
+        if (!reg.paused()) unpausedValidAttempts++;
         _record(relayerSeed, keccak256(abi.encode(jobSeed % 64)), r);
     }
 
@@ -119,9 +121,13 @@ contract ExecPodReceiptRegistryInvariantTest is Test {
         }
     }
 
-    /// @dev Guards against a vacuous pass: every run must have written real receipts.
+    /// @dev Guards against a vacuous pass: a valid write while unpaused either stores a receipt or hits an
+    ///      id that already has one, so any run that tried one must have recorded something. Runs that
+    ///      never tried one (paused early, or only invalid and stranger calls) are legitimately empty.
     function afterInvariant() public view {
-        assertGt(handler.jobCount(), 0, "no receipt was ever recorded");
+        if (handler.unpausedValidAttempts() > 0) {
+            assertGt(handler.jobCount(), 0, "no receipt was ever recorded");
+        }
     }
 
     function invariant_holdsNoEth() public view {

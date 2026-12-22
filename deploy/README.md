@@ -31,6 +31,26 @@ Run the `deploy` workflow (manual) with `testnet` or `mainnet`. It builds both i
 copies `docker-compose.yml` + `Caddyfile`, runs migrations as a one-off container, then `up -d`.
 Secrets needed in the GitHub environment: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`.
 
+## Shared edge proxy (current testnet VPS)
+
+The testnet VPS already runs a shared Caddy (`/opt/edge`) that owns ports 80/443 for several projects, so the
+bundled `caddy` service is disabled there with `docker-compose.edge.yml`:
+
+```bash
+cd /opt/execpod
+C="docker compose -f docker-compose.yml -f docker-compose.edge.yml --env-file .env"
+$C up -d postgres redis s3 files
+$C --profile migrate run --rm migrate
+$C up -d api facilitator          # once .env has the wallet, key and contract values
+```
+
+- Only `api` (alias `execpod-api`) and `files` (alias `execpod-files`) join the external `edge` network.
+  `files` is a Caddy relay for the S3 port alone: SeaweedFS's master, volume and filer ports have no auth,
+  so the `s3` container itself stays on the internal network.
+- `execpod.caddy` goes in `/opt/edge/sites/`. Validate, then reload:
+  `docker exec edge-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then the same with `reload`.
+- Addresses: `https://execpod-api.185-147-159-149.sslip.io` and `https://execpod-files.185-147-159-149.sslip.io`.
+
 ## Local development
 
 ```bash
