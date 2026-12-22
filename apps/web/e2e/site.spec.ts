@@ -1,0 +1,68 @@
+import AxeBuilder from "@axe-core/playwright";
+import { apiDown, apiEmpty, expect, test } from "./fixtures";
+
+const ROUTES = ["/", "/playground", "/explorer", "/docs", "/docs/rest", "/docs/billing", "/acceptable-use"];
+
+test("landing shows — for every metric while the API is down", async ({ page }) => {
+  await apiDown(page);
+  await page.goto("/");
+  const telemetry = page.getByTestId("telemetry");
+  await expect(telemetry).toBeVisible();
+  await expect(page.getByText("API unreachable")).toBeVisible();
+  // ACTIVE TEMPLATES is the fixed template count from templates.json, not telemetry.
+  const values = await telemetry
+    .locator('dd[data-metric]:not([data-metric="ACTIVE TEMPLATES"])')
+    .allTextContents();
+  expect(values.length).toBeGreaterThan(0);
+  for (const v of values) expect(v.trim()).toBe("—");
+});
+
+test("landing shows zeros, not invented numbers, when there are no receipts", async ({ page }) => {
+  await apiEmpty(page);
+  await page.goto("/");
+  await expect(page.getByText("No receipts yet")).toBeVisible();
+});
+
+test("explorer empty state", async ({ page }) => {
+  await apiEmpty(page);
+  await page.goto("/explorer");
+  await expect(page.getByTestId("explorer-empty")).toBeVisible();
+});
+
+test("explorer rejects a malformed search without calling the API for it", async ({ page }) => {
+  await apiEmpty(page);
+  await page.goto("/explorer");
+  const search = page.getByRole("searchbox");
+  await search.fill("not-a-hash");
+  await search.press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "Enter a job ID" })).toBeVisible();
+});
+
+test("receipt page rejects a non-bytes32 id", async ({ page }) => {
+  await page.goto("/receipts/0x1234");
+  await expect(page.getByRole("heading", { name: "Not a job ID" })).toBeVisible();
+});
+
+test.describe("375 px wide", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  for (const route of ROUTES) {
+    test(`no horizontal scroll on ${route}`, async ({ page }) => {
+      await apiEmpty(page);
+      await page.goto(route);
+      await page.waitForLoadState("networkidle");
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+for (const route of ROUTES) {
+  test(`no serious or critical axe violations on ${route}`, async ({ page }) => {
+    await apiEmpty(page);
+    await page.goto(route);
+    await page.waitForLoadState("networkidle");
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  });
+}

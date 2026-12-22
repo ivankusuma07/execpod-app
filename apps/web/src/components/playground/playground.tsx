@@ -556,6 +556,7 @@ export function Playground() {
           flow={paid.flow}
           maxUsdg={maxUsdg}
           balance={paid.balance}
+          readError={paid.readError}
           canRun={formOk && !apiDown}
           switching={switching}
           onConnect={() => openConnectModal?.()}

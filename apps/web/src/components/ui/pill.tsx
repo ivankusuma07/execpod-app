@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 const TONES = {
   neutral: "bg-wash text-muted",
   green: "bg-[rgba(34,197,94,0.12)] text-green-ink",
-  amber: "bg-[rgba(180,83,9,0.10)] text-amber",
+  amber: "bg-[rgba(180,83,9,0.10)] text-amber-ink",
   red: "bg-[rgba(220,38,38,0.10)] text-red",
 } as const;
 export type PillTone = keyof typeof TONES;

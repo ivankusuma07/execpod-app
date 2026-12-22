@@ -18,6 +18,7 @@ export function RunPanel(p: {
   flow: Flow;
   maxUsdg: string;
   balance: bigint | undefined;
+  readError?: boolean;
   canRun: boolean;
   switching: boolean;
   onConnect: () => void;
@@ -105,6 +106,11 @@ export function RunPanel(p: {
           text: `Balance ${usdg ?? "?"} USDG is below the ${p.maxUsdg} cap.${env.isTestnet ? " Claim free test USDG (MockUSDG, no value) below." : ""}`,
         };
       case "ready":
+        if (p.readError)
+          return {
+            tone: "amber",
+            text: `Could not read your USDG balance or Permit2 allowance from the ${env.chainName} RPC. The API re-checks both before anything is charged.`,
+          };
         return usdg
           ? { tone: "neutral", text: `Balance ${usdg} USDG. Only metered seconds are charged.` }
           : null;

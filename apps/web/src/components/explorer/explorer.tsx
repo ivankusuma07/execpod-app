@@ -117,6 +117,7 @@ export function Explorer() {
                 <SearchIcon className="flex-none text-faint" />
                 <input
                   id="explorer-search"
+                  type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search job ID, requester or tx hash"

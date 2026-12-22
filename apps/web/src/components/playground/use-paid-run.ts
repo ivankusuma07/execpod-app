@@ -211,6 +211,8 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
     approve: () => sendTx("approve"),
     faucet: () => sendTx("faucet"),
     run,
+    /** The RPC read of allowance or balance failed: the run may still work, but say we could not check. */
+    readError: enabled && (allowance.isError || balance.isError),
     reset: () => setFlow({ kind: "idle" }),
   };
 }
