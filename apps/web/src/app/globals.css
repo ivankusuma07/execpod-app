@@ -107,6 +107,9 @@
     color: var(--color-ink);
     min-height: 44px;
   }
+  .inp.mono {
+    font-family: var(--font-mono);
+  }
   .inp:hover {
     border-color: var(--color-line-strong);
   }
