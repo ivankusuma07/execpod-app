@@ -25,7 +25,7 @@ export function Header({ action }: { action?: ReactNode }) {
       >
         <Logo />
         <NavLinks />
-        <div className="flex items-center gap-3">
+        <div className="flex min-h-10 items-center gap-3">
           <NetworkBadge />
           {env.xUrl ? (
             <a

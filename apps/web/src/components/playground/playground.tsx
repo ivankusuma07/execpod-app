@@ -6,7 +6,7 @@ import { pricePerSecBase } from "@execpod/shared/pricing";
 import { quoteResponseSchema } from "@execpod/shared/schemas/api";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import type { Address } from "viem";
 import { useSwitchChain } from "wagmi";
 import { apiJson, getTemplates, type TemplateInfo } from "@/lib/api";
@@ -214,351 +214,368 @@ export function Playground() {
   return (
     <section className="mx-auto grid max-w-[1240px] items-start gap-6 px-6 pb-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       {/* ------------------------------------------------------------ configure */}
-      <Frame>
-        <PanelHeader title="Configure job" aside={<span className="lbl">Step 1 of 2</span>} />
-        <div className="flex flex-col gap-7 p-6">
-          {apiDown ? (
-            <p
-              role="alert"
-              className="m-0 rounded-md border border-amber-line bg-amber-wash px-4 py-3 text-sm text-amber"
-            >
-              The ExecPod API is unreachable. Showing the template spec from templates.json; quotes and runs
-              need the API.
-            </p>
-          ) : null}
-
-          <fieldset className="m-0 border-0 p-0">
-            <legend className="lbl mb-3">Template</legend>
-            <div role="radiogroup" aria-label="Template" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              {TEMPLATE_IDS.map((id) => {
-                const t = infoFor(id);
-                const on = id === tpl;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => pick(id)}
-                    className={`flex min-h-24 cursor-pointer flex-col gap-2.5 rounded-lg border p-3.5 text-left ${
-                      on ? "border-green bg-green-wash" : "border-line bg-surface hover:border-line-strong"
-                    }`}
-                  >
-                    <span className="mono text-sm font-medium">{id}</span>
-                    <span className="mono flex w-full justify-between text-xs text-muted">
-                      <span>{t.gpu_type}</span>
-                      <span>{t.price_per_sec_usdg}/s</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <div className="flex flex-col gap-2">
-            <label className="lbl" htmlFor="model">
-              Model
-            </label>
-            <select
-              id="model"
-              className="inp mono"
-              value={activeModel}
-              onChange={(e) => setModel(e.target.value)}
-            >
-              {info.models.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-            <span className="text-[13px] text-muted">
-              One audited model per template in v1. Others are rejected before payment.
-            </span>
-          </div>
-
-          <div>
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
-              <span className="lbl" id="input-label">
-                Input
-              </span>
+      {/* Separate Suspense boundaries let React hydrate panel by panel and yield in between (TBT). */}
+      <Suspense>
+        <Frame>
+          <PanelHeader title="Configure job" aside={<span className="lbl">Step 1 of 2</span>} />
+          <div className="flex flex-col gap-7 p-6">
+            <fieldset className="m-0 border-0 p-0">
+              <legend className="lbl mb-3">Template</legend>
               <div
                 role="radiogroup"
-                aria-labelledby="input-label"
-                className="flex gap-1 rounded-lg bg-wash p-[3px]"
+                aria-label="Template"
+                className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
               >
-                {MODES.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={mode === m.id}
-                    onClick={() => setMode(m.id)}
-                    className={`min-h-8 rounded-md px-3 text-[13px] ${
-                      mode === m.id ? "bg-surface font-medium" : "text-muted hover:text-ink"
-                    }`}
-                  >
-                    {m.label}
-                  </button>
+                {TEMPLATE_IDS.map((id) => {
+                  const t = infoFor(id);
+                  const on = id === tpl;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => pick(id)}
+                      className={`flex min-h-24 cursor-pointer flex-col gap-2.5 rounded-lg border p-3.5 text-left ${
+                        on ? "border-green bg-green-wash" : "border-line bg-surface hover:border-line-strong"
+                      }`}
+                    >
+                      <span className="mono text-sm font-medium">{id}</span>
+                      <span className="mono flex w-full justify-between text-xs text-muted">
+                        <span>{t.gpu_type}</span>
+                        <span>{t.price_per_sec_usdg}/s</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <div className="flex flex-col gap-2">
+              <label className="lbl" htmlFor="model">
+                Model
+              </label>
+              <select
+                id="model"
+                className="inp mono"
+                value={activeModel}
+                onChange={(e) => setModel(e.target.value)}
+              >
+                {info.models.map((m) => (
+                  <option key={m}>{m}</option>
                 ))}
+              </select>
+              <span className="text-[13px] text-muted">
+                One audited model per template in v1. Others are rejected before payment.
+              </span>
+            </div>
+
+            <div>
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
+                <span className="lbl" id="input-label">
+                  Input
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="input-label"
+                  className="flex gap-1 rounded-lg bg-wash p-[3px]"
+                >
+                  {MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={mode === m.id}
+                      onClick={() => setMode(m.id)}
+                      className={`min-h-8 rounded-md px-3 text-[13px] ${
+                        mode === m.id ? "bg-surface font-medium" : "text-muted hover:text-ink"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {mode === "sample" ? (
+                <pre
+                  tabIndex={0}
+                  aria-label="Sample input"
+                  className="mono inp max-h-56 overflow-auto !p-3.5 text-[13px] leading-[1.7] whitespace-pre-wrap"
+                >
+                  {SAMPLES[tpl]}
+                </pre>
+              ) : mode === "paste" ? (
+                <textarea
+                  aria-label="Paste input"
+                  aria-invalid={Boolean(check.error) && pasted.length > 0}
+                  value={pasted}
+                  onChange={(e) => setPasted(e.target.value)}
+                  placeholder={PLACEHOLDER[tpl]}
+                  spellCheck={false}
+                  className="mono inp min-h-40 !p-3.5 text-[13px] leading-[1.7]"
+                />
+              ) : (
+                <label className="inp flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1.5 border-dashed text-center text-sm text-muted">
+                  <input
+                    type="file"
+                    accept={tpl === "embedding" ? ".json,application/json" : ".jsonl,.json"}
+                    className="sr-only"
+                    onChange={onFile}
+                  />
+                  <span className="text-ink">{uploaded ? uploaded.name : "Choose a file"}</span>
+                  <span className="mono text-xs">
+                    {tpl === "embedding" ? "JSON" : "JSONL"} · up to {fmtBytes(info.max_input_bytes)} ·
+                    checked in your browser first
+                  </span>
+                </label>
+              )}
+              <div
+                className={`mono mt-2.5 text-xs ${check.error && input ? "text-red" : "text-muted"}`}
+                role={check.error && input ? "alert" : undefined}
+                data-testid="input-meta"
+              >
+                {check.error && (input || uploaded?.tooBig)
+                  ? check.error
+                  : `${formatInt(check.items)} ${tpl === "embedding" ? "texts" : "rows"} · ${fmtBytes(check.bytes)} · limit ${fmtBytes(info.max_input_bytes)} / ${formatInt(info.max_items)} items`}
               </div>
             </div>
-            {mode === "sample" ? (
-              <pre
-                tabIndex={0}
-                aria-label="Sample input"
-                className="mono inp max-h-56 overflow-auto !p-3.5 text-[13px] leading-[1.7] whitespace-pre-wrap"
-              >
-                {SAMPLES[tpl]}
-              </pre>
-            ) : mode === "paste" ? (
-              <textarea
-                aria-label="Paste input"
-                aria-invalid={Boolean(check.error) && pasted.length > 0}
-                value={pasted}
-                onChange={(e) => setPasted(e.target.value)}
-                placeholder={PLACEHOLDER[tpl]}
-                spellCheck={false}
-                className="mono inp min-h-40 !p-3.5 text-[13px] leading-[1.7]"
-              />
-            ) : (
-              <label className="inp flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1.5 border-dashed text-center text-sm text-muted">
-                <input
-                  type="file"
-                  accept={tpl === "embedding" ? ".json,application/json" : ".jsonl,.json"}
-                  className="sr-only"
-                  onChange={onFile}
-                />
-                <span className="text-ink">{uploaded ? uploaded.name : "Choose a file"}</span>
-                <span className="mono text-xs">
-                  {tpl === "embedding" ? "JSON" : "JSONL"} · up to {fmtBytes(info.max_input_bytes)} · checked
-                  in your browser first
-                </span>
-              </label>
-            )}
-            <div
-              className={`mono mt-2.5 text-xs ${check.error && input ? "text-red" : "text-muted"}`}
-              role={check.error && input ? "alert" : undefined}
-              data-testid="input-meta"
-            >
-              {check.error && (input || uploaded?.tooBig)
-                ? check.error
-                : `${formatInt(check.items)} ${tpl === "embedding" ? "texts" : "rows"} · ${fmtBytes(check.bytes)} · limit ${fmtBytes(info.max_input_bytes)} / ${formatInt(info.max_items)} items`}
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            {Object.entries(specs).map(([k, s]) => (
-              <div key={k} className="flex flex-col gap-2">
-                <label className="lbl" htmlFor={`p-${k}`}>
-                  {k}
-                </label>
-                {s.type === "boolean" || s.enum ? (
-                  <select
-                    id={`p-${k}`}
-                    className="inp mono"
-                    value={String(params[k])}
-                    onChange={(e) =>
-                      setParams({
-                        ...params,
-                        [k]: s.type === "boolean" ? e.target.value === "true" : e.target.value,
-                      })
-                    }
+            <div className="grid grid-cols-2 gap-4">
+              {Object.entries(specs).map(([k, s]) => (
+                <div key={k} className="flex flex-col gap-2">
+                  <label className="lbl" htmlFor={`p-${k}`}>
+                    {k}
+                  </label>
+                  {s.type === "boolean" || s.enum ? (
+                    <select
+                      id={`p-${k}`}
+                      className="inp mono"
+                      value={String(params[k])}
+                      onChange={(e) =>
+                        setParams({
+                          ...params,
+                          [k]: s.type === "boolean" ? e.target.value === "true" : e.target.value,
+                        })
+                      }
+                    >
+                      {(s.enum ?? ["true", "false"]).map((o) => (
+                        <option key={o}>{o}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      id={`p-${k}`}
+                      type="number"
+                      inputMode="decimal"
+                      className="inp mono"
+                      aria-invalid={Boolean(paramErrors[k])}
+                      aria-describedby={`p-${k}-hint`}
+                      min={s.minimum}
+                      max={s.maximum}
+                      step={s.type === "integer" ? 1 : "any"}
+                      value={
+                        typeof params[k] === "number" && !Number.isNaN(params[k]) ? String(params[k]) : ""
+                      }
+                      onChange={(e) =>
+                        setParams({
+                          ...params,
+                          [k]: e.target.value === "" ? Number.NaN : Number(e.target.value),
+                        })
+                      }
+                    />
+                  )}
+                  <span
+                    id={`p-${k}-hint`}
+                    className={`mono text-[11px] ${paramErrors[k] ? "text-red" : "text-muted"}`}
                   >
-                    {(s.enum ?? ["true", "false"]).map((o) => (
-                      <option key={o}>{o}</option>
-                    ))}
-                  </select>
-                ) : (
+                    {paramErrors[k] ??
+                      (s.minimum !== undefined || s.maximum !== undefined
+                        ? `${s.minimum ?? s.exclusiveMinimum ?? ""}–${s.maximum ?? ""}`
+                        : "\u00a0")}
+                  </span>
+                </div>
+              ))}
+              <div className="flex flex-col gap-2">
+                <label className="lbl" htmlFor="max-usdg">
+                  max_usdg
+                </label>
+                <div className="relative">
                   <input
-                    id={`p-${k}`}
-                    type="number"
+                    id="max-usdg"
                     inputMode="decimal"
-                    className="inp mono"
-                    aria-invalid={Boolean(paramErrors[k])}
-                    aria-describedby={`p-${k}-hint`}
-                    min={s.minimum}
-                    max={s.maximum}
-                    step={s.type === "integer" ? 1 : "any"}
-                    value={typeof params[k] === "number" && !Number.isNaN(params[k]) ? String(params[k]) : ""}
+                    className="inp mono !border-green !bg-surface pr-14"
+                    aria-invalid={Boolean(usdgError)}
+                    aria-describedby="max-usdg-hint"
+                    value={maxUsdg}
+                    onChange={(e) => setMaxUsdg(e.target.value.trim())}
+                  />
+                  <span className="mono pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted">
+                    USDG
+                  </span>
+                </div>
+                <span
+                  id="max-usdg-hint"
+                  className={`mono text-[11px] ${usdgError ? "text-red" : "text-muted"}`}
+                >
+                  {usdgError ?? "signed ceiling"}
+                </span>
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="lbl" htmlFor="max-seconds">
+                  max_seconds
+                </label>
+                <div className="relative">
+                  <input
+                    id="max-seconds"
+                    type="number"
+                    className="inp mono !border-green !bg-surface pr-12"
+                    aria-invalid={Boolean(secondsError)}
+                    aria-describedby="max-seconds-hint"
+                    min={info.min_timeout_sec}
+                    max={info.hard_cap_sec}
+                    value={Number.isNaN(maxSeconds) ? "" : maxSeconds}
                     onChange={(e) =>
-                      setParams({
-                        ...params,
-                        [k]: e.target.value === "" ? Number.NaN : Number(e.target.value),
-                      })
+                      setMaxSeconds(e.target.value === "" ? Number.NaN : Number(e.target.value))
                     }
                   />
-                )}
+                  <span className="mono pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted">
+                    sec
+                  </span>
+                </div>
                 <span
-                  id={`p-${k}-hint`}
-                  className={`mono text-[11px] ${paramErrors[k] ? "text-red" : "text-muted"}`}
+                  id="max-seconds-hint"
+                  className={`mono text-[11px] ${secondsError ? "text-red" : "text-muted"}`}
                 >
-                  {paramErrors[k] ??
-                    (s.minimum !== undefined || s.maximum !== undefined
-                      ? `${s.minimum ?? s.exclusiveMinimum ?? ""}–${s.maximum ?? ""}`
-                      : "\u00a0")}
+                  {secondsError ?? `${info.min_timeout_sec}–${formatInt(info.hard_cap_sec)}`}
                 </span>
               </div>
-            ))}
-            <div className="flex flex-col gap-2">
-              <label className="lbl" htmlFor="max-usdg">
-                max_usdg
-              </label>
-              <div className="relative">
-                <input
-                  id="max-usdg"
-                  inputMode="decimal"
-                  className="inp mono !border-green !bg-surface pr-14"
-                  aria-invalid={Boolean(usdgError)}
-                  aria-describedby="max-usdg-hint"
-                  value={maxUsdg}
-                  onChange={(e) => setMaxUsdg(e.target.value.trim())}
-                />
-                <span className="mono pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted">
-                  USDG
-                </span>
-              </div>
-              <span
-                id="max-usdg-hint"
-                className={`mono text-[11px] ${usdgError ? "text-red" : "text-muted"}`}
-              >
-                {usdgError ?? "signed ceiling"}
-              </span>
             </div>
-            <div className="flex flex-col gap-2">
-              <label className="lbl" htmlFor="max-seconds">
-                max_seconds
-              </label>
-              <div className="relative">
-                <input
-                  id="max-seconds"
-                  type="number"
-                  className="inp mono !border-green !bg-surface pr-12"
-                  aria-invalid={Boolean(secondsError)}
-                  aria-describedby="max-seconds-hint"
-                  min={info.min_timeout_sec}
-                  max={info.hard_cap_sec}
-                  value={Number.isNaN(maxSeconds) ? "" : maxSeconds}
-                  onChange={(e) => setMaxSeconds(e.target.value === "" ? Number.NaN : Number(e.target.value))}
-                />
-                <span className="mono pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted">
-                  sec
-                </span>
-              </div>
-              <span
-                id="max-seconds-hint"
-                className={`mono text-[11px] ${secondsError ? "text-red" : "text-muted"}`}
+            <p className="m-0 -mt-3 text-[13px] leading-normal text-muted">
+              Your wallet signs <b className="font-semibold text-ink">max_usdg</b> as a ceiling. You are
+              charged only for metered seconds, and the unused amount is never charged.
+            </p>
+            {/* At the bottom so that, when it appears after the templates request fails, nothing above it moves (CLS). */}
+            {apiDown ? (
+              <p
+                role="alert"
+                className="m-0 rounded-md border border-amber-line bg-amber-wash px-4 py-3 text-sm text-amber"
               >
-                {secondsError ?? `${info.min_timeout_sec}–${formatInt(info.hard_cap_sec)}`}
-              </span>
-            </div>
+                The ExecPod API is unreachable. Showing the template spec from templates.json; quotes and runs
+                need the API.
+              </p>
+            ) : null}
           </div>
-          <p className="m-0 -mt-3 text-[13px] leading-normal text-muted">
-            Your wallet signs <b className="font-semibold text-ink">max_usdg</b> as a ceiling. You are charged
-            only for metered seconds, and the unused amount is never charged.
-          </p>
-        </div>
-      </Frame>
+        </Frame>
+      </Suspense>
 
       {/* ------------------------------------------------------------ right column */}
       <div className="flex min-w-0 flex-col gap-6">
-        <Frame>
-          <PanelHeader
-            title="Live quote"
-            aside={
-              <span className="mono flex items-center gap-1.5 text-xs text-muted" aria-live="polite">
-                <Dot tone={quote.isError ? "red" : quoteStatus === "up to date" ? "green" : "neutral"} />
-                {quoteStatus}
-              </span>
-            }
-          />
-          <div className="p-6" data-testid="quote">
-            {quote.isError && formOk ? (
-              <p role="alert" className="m-0 mb-4 text-sm text-red">
-                {quote.error.message}
-              </p>
-            ) : null}
-            <div className="mb-1.5 flex items-baseline gap-2.5">
-              <span className="mono text-4xl tracking-[-0.02em]" data-testid="quote-est">
-                {q ? `≈ ${q.estimated_cost_usdg}` : "—"}
-              </span>
-              <span className="mono text-muted">USDG</span>
-            </div>
-            <div className="mb-5 text-sm text-muted">
-              {q
-                ? `Estimated for this input. Worst case is capped at ${q.worst_case_cost_usdg} USDG.`
-                : "Free. No wallet needed."}
-              {q && !q.estimate_measured ? " Estimate coefficients are not benchmarked yet." : ""}
-            </div>
-            <div className="relative mb-2 h-2 rounded bg-wash" aria-hidden="true">
-              <div
-                className="absolute inset-y-0 left-0 rounded bg-green"
-                style={{ width: pct(q?.estimated_cost_usdg) }}
-              />
-              <div
-                className="absolute -inset-y-1 w-0.5 bg-amber"
-                style={{ left: pct(q?.worst_case_cost_usdg) }}
-              />
-            </div>
-            <div className="mono mb-5 flex justify-between text-xs text-muted">
-              <span>0</span>
-              <span className="text-amber">worst case</span>
-              <span>cap {maxUsdg}</span>
-            </div>
-            <dl className="mono m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2.5 border-t border-dashed border-line pt-4.5 text-[13px]">
-              {(
-                [
-                  ["GPU", `${info.gpu_type} · 24 GB`],
-                  ["Price per second", `${q?.price_per_sec_usdg ?? info.price_per_sec_usdg} USDG`],
-                  ["Model load (billed)", q ? `${q.estimated_load_sec} s` : "—"],
-                  ["Run", q ? `${q.estimated_run_sec} s` : "—"],
-                  ["Effective timeout", q ? `${q.effective_timeout_sec} s` : "—"],
-                  ["Quote expires", q ? new Date(q.expires_at).toLocaleTimeString() : "—"],
-                ] as const
-              ).map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className="text-muted">{k}</dt>
-                  <dd className="m-0 text-right">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </Frame>
-
-        <Frame>
-          <div className="flex items-center justify-between gap-2 border-b border-line py-2 pr-2 pl-4">
-            <TabList
-              tabs={CODE_TABS}
-              value={codeTab}
-              onChange={setCodeTab}
-              label="Code snippets"
-              idPrefix="code"
+        <Suspense>
+          <Frame>
+            <PanelHeader
+              title="Live quote"
+              aside={
+                <span className="mono flex items-center gap-1.5 text-xs text-muted" aria-live="polite">
+                  <Dot tone={quote.isError ? "red" : quoteStatus === "up to date" ? "green" : "neutral"} />
+                  {quoteStatus}
+                </span>
+              }
             />
-            <CopyButton value={snippet} label="Copy snippet" />
-          </div>
-          <pre
-            id="code-panel"
-            role="tabpanel"
-            tabIndex={0}
-            aria-labelledby={`code-tab-${codeTab}`}
-            className="mono min-h-44 overflow-x-auto px-6 py-5 text-[13px] leading-[1.7]"
-          >
-            {snippet}
-          </pre>
-        </Frame>
+            <div className="p-6" data-testid="quote">
+              {quote.isError && formOk ? (
+                <p role="alert" className="m-0 mb-4 text-sm text-red">
+                  {quote.error.message}
+                </p>
+              ) : null}
+              <div className="mb-1.5 flex items-baseline gap-2.5">
+                <span className="mono text-4xl tracking-[-0.02em]" data-testid="quote-est">
+                  {q ? `≈ ${q.estimated_cost_usdg}` : "—"}
+                </span>
+                <span className="mono text-muted">USDG</span>
+              </div>
+              <div className="mb-5 text-sm text-muted">
+                {q
+                  ? `Estimated for this input. Worst case is capped at ${q.worst_case_cost_usdg} USDG.`
+                  : "Free. No wallet needed."}
+                {q && !q.estimate_measured ? " Estimate coefficients are not benchmarked yet." : ""}
+              </div>
+              <div className="relative mb-2 h-2 rounded bg-wash" aria-hidden="true">
+                <div
+                  className="absolute inset-y-0 left-0 rounded bg-green"
+                  style={{ width: pct(q?.estimated_cost_usdg) }}
+                />
+                <div
+                  className="absolute -inset-y-1 w-0.5 bg-amber"
+                  style={{ left: pct(q?.worst_case_cost_usdg) }}
+                />
+              </div>
+              <div className="mono mb-5 flex justify-between text-xs text-muted">
+                <span>0</span>
+                <span className="text-amber">worst case</span>
+                <span>cap {maxUsdg}</span>
+              </div>
+              <dl className="mono m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2.5 border-t border-dashed border-line pt-4.5 text-[13px]">
+                {(
+                  [
+                    ["GPU", `${info.gpu_type} · 24 GB`],
+                    ["Price per second", `${q?.price_per_sec_usdg ?? info.price_per_sec_usdg} USDG`],
+                    ["Model load (billed)", q ? `${q.estimated_load_sec} s` : "—"],
+                    ["Run", q ? `${q.estimated_run_sec} s` : "—"],
+                    ["Effective timeout", q ? `${q.effective_timeout_sec} s` : "—"],
+                    ["Quote expires", q ? new Date(q.expires_at).toLocaleTimeString() : "—"],
+                  ] as const
+                ).map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="text-muted">{k}</dt>
+                    <dd className="m-0 text-right">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </Frame>
+        </Suspense>
 
-        <RunPanel
-          phase={paid.phase}
-          flow={paid.flow}
-          maxUsdg={maxUsdg}
-          balance={paid.balance}
-          readError={paid.readError}
-          canRun={formOk && !apiDown}
-          switching={switching}
-          onConnect={() => openConnectModal?.()}
-          onSwitch={() => switchChain({ chainId: env.chainId })}
-          onApprove={paid.approve}
-          onFaucet={paid.faucet}
-          onRun={() => paid.run({ ...req, input })}
-          onReset={paid.reset}
-        />
+        <Suspense>
+          <Frame>
+            <div className="flex items-center justify-between gap-2 border-b border-line py-2 pr-2 pl-4">
+              <TabList
+                tabs={CODE_TABS}
+                value={codeTab}
+                onChange={setCodeTab}
+                label="Code snippets"
+                idPrefix="code"
+              />
+              <CopyButton value={snippet} label="Copy snippet" />
+            </div>
+            <pre
+              id="code-panel"
+              role="tabpanel"
+              tabIndex={0}
+              aria-labelledby={`code-tab-${codeTab}`}
+              className="mono min-h-44 overflow-x-auto px-6 py-5 text-[13px] leading-[1.7]"
+            >
+              {snippet}
+            </pre>
+          </Frame>
+        </Suspense>
+
+        <Suspense>
+          <RunPanel
+            phase={paid.phase}
+            flow={paid.flow}
+            maxUsdg={maxUsdg}
+            balance={paid.balance}
+            readError={paid.readError}
+            canRun={formOk && !apiDown}
+            switching={switching}
+            onConnect={() => openConnectModal?.()}
+            onSwitch={() => switchChain({ chainId: env.chainId })}
+            onApprove={paid.approve}
+            onFaucet={paid.faucet}
+            onRun={() => paid.run({ ...req, input })}
+            onReset={paid.reset}
+          />
+        </Suspense>
 
         {paid.flow.kind === "success" ? <ResultPanel job={paid.flow.job} output={paid.flow.output} /> : null}
       </div>

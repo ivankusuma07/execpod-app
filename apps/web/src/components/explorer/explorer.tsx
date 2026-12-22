@@ -18,6 +18,9 @@ const BYTES32 = /^0x[0-9a-fA-F]{64}$/;
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 type Status = "" | "completed" | "timeout";
 
+/** Measured height of the explorer with no rows (375 px: 883, 768: 643, 1280: 569), reserved while it loads. */
+export const EXPLORER_MIN_H = "min-h-[890px] md:min-h-[650px] xl:min-h-[580px]";
+
 export function Explorer() {
   const router = useRouter();
   const pathname = usePathname();
@@ -92,7 +95,7 @@ export function Explorer() {
   ];
 
   return (
-    <>
+    <div className={EXPLORER_MIN_H}>
       <section aria-label="Totals" className="mx-auto max-w-[1240px] px-6 pb-6">
         <Frame className="!bg-line">
           <dl className="m-0 grid grid-cols-2 gap-px md:grid-cols-4">
@@ -251,7 +254,7 @@ export function Explorer() {
           </div>
         </Frame>
       </section>
-    </>
+    </div>
   );
 }
 
