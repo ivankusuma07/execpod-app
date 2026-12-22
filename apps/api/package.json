@@ -35,10 +35,12 @@
   },
   "devDependencies": {
     "@execpod/sdk": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@testcontainers/postgresql": "12.2.3",
     "@types/node": "^22.20.8",
     "@x402/evm": "2.34.0",
     "drizzle-kit": "0.31.11",
+    "execpod-mcp": "workspace:*",
     "testcontainers": "12.2.3",
     "tsx": "4.23.16",
     "vitest": "5.1.2"

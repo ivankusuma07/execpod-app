@@ -24,7 +24,16 @@ import {
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Client as McpClient } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { desc, eq } from "drizzle-orm";
+import { createServer as createMcpServer, SpendLedger } from "execpod-mcp";
 import { ExecPodClient } from "@execpod/sdk";
+import { getTemplate } from "@execpod/shared";
+import { jobs as jobsTable } from "../src/db/schema.js";
 import { ADDRESSES, caip2, getChain, mockUsdgAbi, receiptRegistryAbi } from "@execpod/shared";
 import { createApp as createFacilitatorApp } from "../../facilitator/src/app.js";
 import { memoryLock } from "../../facilitator/src/lock.js";
@@ -201,6 +210,16 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
     });
     return { app, repo, workers, orchestrator, indexer, facilitator, storage };
   }
+
+  const storageAwareFetch = ((u: string | URL | Request, i?: RequestInit) => {
+    const url = String(u);
+    const get = url.match(/^http:\/\/storage\.test\/get\/(.+)$/);
+    if (get) {
+      const obj = h.storage.objects.get(decodeURIComponent(get[1]!));
+      return Promise.resolve(obj ? new Response(obj) : new Response(null, { status: 404 }));
+    }
+    return h.app.request(url, i);
+  }) as typeof fetch;
 
   beforeAll(async () => {
     await resetDb();
@@ -428,6 +447,96 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
     const err = await client.verifyReceipt("0x" + "12".repeat(32)).catch((e) => e);
     expect(err.code).toBe("JOB_NOT_FOUND");
   }, 60_000);
+
+  it("MCP: one paid job per template via run_job, each verified on chain via verify_receipt", async () => {
+    const fixture = (f: string) =>
+      readFileSync(new URL("../../../workers/tests/fixtures/" + f, import.meta.url), "utf8");
+    const runs = [
+      {
+        template_id: "batch-inference",
+        model: "Qwen/Qwen2.5-7B-Instruct",
+        input: fixture("batch_small.jsonl"),
+      },
+      { template_id: "embedding", model: "BAAI/bge-large-en-v1.5", input: fixture("embedding_small.json") },
+      {
+        template_id: "light-finetune",
+        model: "Qwen/Qwen2.5-1.5B-Instruct",
+        input: fixture("finetune_small.jsonl"),
+        params: { epochs: 1 },
+      },
+    ];
+    const acct = await payer({ usdg: 10_000_000n, approve: true });
+    const client = new ExecPodClient({
+      apiBaseUrl: "http://api.test",
+      chainId: CHAIN_ID,
+      rpcUrl: rpc,
+      account: acct,
+      fetch: storageAwareFetch,
+    });
+    const home = await mkdtemp(join(tmpdir(), "execpod-mcp-e2e-"));
+    const ledger = new SpendLedger(join(home, "spend.json"));
+    const server = createMcpServer({
+      client,
+      ledger,
+      paid: true,
+      config: { maxJobBase: 500_000n, dailyCapBase: 5_000_000n, workdir: home },
+      log: { info: () => {}, warn: () => {} },
+    });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const mcp = new McpClient({ name: "e2e", version: "0" });
+    await Promise.all([server.connect(a), mcp.connect(b)]);
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const r = await mcp.callTool({ name, arguments: args }, undefined, { timeout: 110_000 });
+      return { isError: Boolean(r.isError), data: JSON.parse((r.content as { text: string }[])[0]!.text) };
+    };
+    // The fake worker reports each template's own GPU.
+    h.workers.respond((j) => ({
+      kind: "done",
+      result: okResult(j, { gpu_type: getTemplate(String(j.template_version).split("@")[0]!)!.gpu_type }),
+    }));
+
+    let expectedSpend = 0n;
+    for (const j of runs) {
+      const before = await balance(acct.address);
+      // run_job waits for the result; meanwhile drive the orchestrator (normally a background loop).
+      const pending = call("run_job", { ...j, max_seconds: 120, max_usdg: "0.50", wait: true });
+      let jobId: Hex | undefined;
+      for (let i = 0; i < 200 && !jobId; i++) {
+        await new Promise((r) => setTimeout(r, 50));
+        const [row] = await db
+          .select()
+          .from(jobsTable)
+          .where(eq(jobsTable.requester, acct.address.toLowerCase() as Hex))
+          .orderBy(desc(jobsTable.createdAt))
+          .limit(1);
+        if (row && row.templateId === j.template_id) jobId = row.jobId as Hex;
+      }
+      expect(jobId).toBeDefined();
+      await h.orchestrator.drive(jobId!, 30);
+      const r = await pending;
+      expect(r.isError).toBe(false);
+      const t = getTemplate(j.template_id)!;
+      // +10% markup over Modal's per-second rate, ceil to base units; 12.4 s metered by the fake worker.
+      const price = t.gpu_type === "L4" ? 227n : 303n;
+      const cost = (12_400n * price + 999n) / 1000n;
+      expect(r.data).toMatchObject({
+        status: "completed",
+        settlement_status: "settled",
+        gpu_type: t.gpu_type,
+      });
+      expect(BigInt(Math.round(Number(r.data.cost_usdg) * 1e6))).toBe(cost);
+      expect(await balance(acct.address)).toBe(before - cost);
+      expectedSpend += cost;
+
+      const v = await call("verify_receipt", { job_id: jobId });
+      expect(v.data.checks.filter((c: { ok: boolean }) => !c.ok)).toEqual([]);
+      expect(v.data).toMatchObject({ verified: true, output_verified: true });
+    }
+    // Once settled, the ledger holds actual costs rather than ceilings.
+    expect(await ledger.spent24h()).toBe(expectedSpend);
+    h.workers.respond((j) => ({ kind: "done", result: okResult(j) }));
+    await mcp.close();
+  }, 120_000);
 
   it("MockUSDG faucet works on the fork", async () => {
     const acct = await payer({ usdg: 0n, approve: false });

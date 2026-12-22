@@ -1,0 +1,48 @@
+{
+  "name": "execpod-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for ExecPod: quote, run and verify metered GPU jobs paid in USDG (x402 upto) on Robinhood Chain.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "execpod-mcp": "./dist/index.js"
+  },
+  "main": "./dist/lib.js",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@execpod/sdk": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "viem": "2.58.14",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsup": "9.0.0",
+    "vitest": "5.1.2",
+    "@execpod/shared": "workspace:*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/lib.d.ts",
+      "default": "./dist/lib.js"
+    }
+  },
+  "types": "./dist/lib.d.ts"
+}
