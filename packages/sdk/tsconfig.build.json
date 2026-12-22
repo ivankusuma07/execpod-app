@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "types": ["node"],
+    "resolveJsonModule": true,
+    // Inline @execpod/shared from source so the published .d.ts has no reference to the private package.
+    "paths": { "@execpod/shared": ["../shared/src/index.ts"] }
+  },
+  "include": ["src"]
+}

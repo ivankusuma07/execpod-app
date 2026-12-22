@@ -24,6 +24,7 @@ import {
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ExecPodClient } from "@execpod/sdk";
 import { ADDRESSES, caip2, getChain, mockUsdgAbi, receiptRegistryAbi } from "@execpod/shared";
 import { createApp as createFacilitatorApp } from "../../facilitator/src/app.js";
 import { memoryLock } from "../../facilitator/src/lock.js";
@@ -198,7 +199,7 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
       deployBlock,
       log: silentLog,
     });
-    return { app, repo, workers, orchestrator, indexer, facilitator };
+    return { app, repo, workers, orchestrator, indexer, facilitator, storage };
   }
 
   beforeAll(async () => {
@@ -366,6 +367,67 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
     expect((await readJson(r)).error.code).toBe("INSUFFICIENT_USDG");
     expect(await balance(acct.address)).toBe(1_000n);
   }, 120_000);
+
+  it("SDK: faucet → ensurePermit2Allowance → run → verifyReceipt against the chain", async () => {
+    const acct = await payer({ usdg: 0n, approve: false });
+    const client = new ExecPodClient({
+      apiBaseUrl: "http://api.test",
+      chainId: CHAIN_ID,
+      rpcUrl: rpc,
+      account: acct,
+      fetch: ((u: string | URL | Request, i?: RequestInit) => {
+        const url = String(u);
+        const get = url.match(/^http:\/\/storage\.test\/get\/(.+)$/);
+        if (get) {
+          const obj = h.storage.objects.get(decodeURIComponent(get[1]!));
+          return Promise.resolve(obj ? new Response(obj) : new Response(null, { status: 404 }));
+        }
+        return h.app.request(url, i);
+      }) as typeof fetch,
+    });
+    await client.claimTestUsdg();
+    expect((await client.usdgBalance()).usdg).toBe("100");
+    expect((await client.ensurePermit2Allowance()).alreadyApproved).toBe(false);
+    expect((await client.ensurePermit2Allowance()).alreadyApproved).toBe(true);
+
+    const { template_id, model, params, input, max_seconds } = jobBody();
+    const created = await client.run({
+      templateId: template_id,
+      model,
+      params,
+      input,
+      maxSeconds: max_seconds,
+      maxUsdg: "0.50",
+    });
+    await h.orchestrator.drive(created.job_id as Hex, 30);
+    const job = await client.waitForJob(created.job_id, {
+      accessToken: created.access_token,
+      untilReceipt: true,
+      intervalMs: 50,
+    });
+    expect(job.receipt_status).toBe("recorded");
+
+    const v = await client.verifyReceipt(created.job_id, { accessToken: created.access_token });
+    expect(v.registry_source).toBe("api");
+    expect(v.checks.filter((c) => !c.ok)).toEqual([]);
+    expect(v).toMatchObject({ verified: true, output_verified: true });
+    expect(v.checks.find((c) => c.name === "payment_transfer")!.chain).toMatchObject({
+      status: "success",
+      usdg_transferred: "2815",
+    });
+    expect((await client.usdgBalance()).base).toBe(100_000_000n - 2815n);
+  }, 120_000);
+
+  it("SDK: verifyReceipt fails for a job the registry does not have", async () => {
+    const client = new ExecPodClient({
+      apiBaseUrl: "http://api.test",
+      chainId: CHAIN_ID,
+      rpcUrl: rpc,
+      fetch: ((u: string, i?: RequestInit) => h.app.request(u, i)) as typeof fetch,
+    });
+    const err = await client.verifyReceipt("0x" + "12".repeat(32)).catch((e) => e);
+    expect(err.code).toBe("JOB_NOT_FOUND");
+  }, 60_000);
 
   it("MockUSDG faucet works on the fork", async () => {
     const acct = await payer({ usdg: 0n, approve: false });
