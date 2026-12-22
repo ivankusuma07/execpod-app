@@ -35,7 +35,12 @@ COPY packages/shared/src/templates.json /app/templates.json
 COPY workers/common /app/common
 COPY workers/${TEMPLATE}.py /app/handler.py
 
-# No shell entrypoint, no user code: the handler only runs the locked template.
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin worker
+# No shell entrypoint, no user code: the handler only runs the locked template. The worker user
+# gets a writable home: vLLM, torch and Triton write caches under ~/.cache, and the Runpod SDK
+# keeps its job-state file in the working directory. /app stays read-only to it.
+RUN useradd --uid 10001 --create-home --home-dir /home/worker --shell /usr/sbin/nologin worker
 USER worker
+WORKDIR /home/worker
+ENV HOME=/home/worker \
+    XDG_CACHE_HOME=/home/worker/.cache
 CMD ["python", "-u", "/app/handler.py"]

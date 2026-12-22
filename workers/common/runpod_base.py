@@ -37,6 +37,7 @@ HF_CACHE_ROOT = os.environ.get("EXECPOD_HF_CACHE", "/runpod-volume/huggingface-c
 BAKED_WEIGHTS_ROOT = os.environ.get("EXECPOD_WEIGHTS_ROOT", "/weights")
 
 FETCH_TIMEOUT_SEC = 60
+REFRESH_WORKER_KEY = "refresh_worker"
 UPLOAD_TIMEOUT_SEC = 300
 
 
@@ -89,7 +90,7 @@ def make_handler(
 
     def handler(event: dict[str, Any]) -> dict[str, Any]:
         job = event.get("input") or {}
-        return execute(
+        result = execute(
             job,
             template_id=template_id,
             parse=parse,
@@ -98,6 +99,12 @@ def make_handler(
             fetch=fetch,
             upload=upload,
         )
+        # After an infra failure the GPU state is unknown (a half-loaded model can hold all of
+        # its memory), so ask Runpod to replace this worker. The SDK strips the flag from the
+        # output before returning it, so the job result keeps its exact shape.
+        if result.get("exit_status") == "failed_infra":
+            return {**result, REFRESH_WORKER_KEY: True}
+        return result
 
     return handler
 
