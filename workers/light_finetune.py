@@ -109,7 +109,11 @@ def ensure_loaded(model_id: str, revision: str) -> Any:
         if tok.pad_token_id is None:
             tok.pad_token = tok.eos_token
         model = AutoModelForCausalLM.from_pretrained(
-            path, local_files_only=True, trust_remote_code=False, dtype=torch.bfloat16
+            path,
+            local_files_only=True,
+            trust_remote_code=False,
+            dtype=torch.bfloat16,
+            use_kernels=False,  # Hub kernels would be downloaded; workers are offline
         ).to("cuda")
         _BASE.clear()
         _BASE[key] = {"tokenizer": tok, "model": model}

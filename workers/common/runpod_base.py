@@ -28,6 +28,8 @@ OFFLINE_ENV = {
     "VLLM_NO_USAGE_STATS": "1",
     "DO_NOT_TRACK": "1",
     "TOKENIZERS_PARALLELISM": "false",
+    # transformers 5 swaps in layers fetched from the Hub "kernels" repos; offline that fails.
+    "USE_HUB_KERNELS": "NO",
 }
 for _k, _v in OFFLINE_ENV.items():
     os.environ.setdefault(_k, _v)
