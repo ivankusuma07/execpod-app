@@ -23,10 +23,10 @@ describe("ids and hashes", () => {
   });
 
   it("encodes gpu type as right-padded bytes32", () => {
-    const b = gpuTypeBytes32("L4");
+    const b = gpuTypeBytes32("AMPERE_24");
     expect(b).toHaveLength(66);
-    expect(b.startsWith("0x4c34")).toBe(true);
-    expect(hexToString(b, { size: 32 })).toBe("L4");
+    expect(b.startsWith("0x414d50455245")).toBe(true);
+    expect(hexToString(b, { size: 32 })).toBe("AMPERE_24");
     expect(decodeAbiParameters([{ type: "bytes32" }], b)[0]).toBe(b);
   });
 });

@@ -8,6 +8,13 @@
       "when": 1797896974565,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797916951519,
+      "tag": "0001_worker_call_id",
+      "breakpoints": true
     }
   ]
 }

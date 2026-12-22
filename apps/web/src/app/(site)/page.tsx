@@ -10,6 +10,7 @@ import { SectionHeader } from "@/components/ui/section";
 import { env, MCP_PACKAGE } from "@/lib/env";
 import { EXAMPLE } from "@/lib/examples";
 import { formatInt } from "@/lib/format";
+import { gpuDetail, gpuLabel } from "@execpod/shared/gpus";
 
 // Section 13 copy is used verbatim; numbers come from templates.json and the pricing code.
 const CARDS = {
@@ -54,12 +55,12 @@ const STEPS = [
     ),
   },
   {
-    n: "03 · MODAL",
+    n: "03 · RUNPOD",
     t: "Serverless run",
     d: (
       <>
-        A locked Modal GPU container boots, runs the job with network egress blocked, meters exact duration,
-        and terminates.
+        A locked, versioned worker image starts on a Runpod serverless GPU, runs only that template, meters
+        exact duration, and scales back to zero.
       </>
     ),
   },
@@ -88,7 +89,7 @@ const COMPARE: [string, string, string][] = [
 const FAQ: [string, string][] = [
   [
     "Do I need to manage GPU pods or SSH?",
-    "No. You send a template ID, input payload, and max_usdg cap. Modal boots the GPU for that job and shuts it down immediately after.",
+    "No. You send a template ID, input payload, and max_usdg cap. A Runpod serverless GPU worker starts for the job and scales back to zero when the queue is empty.",
   ],
   [
     "What happens if a job uses less than my max_usdg cap?",
@@ -97,7 +98,7 @@ const FAQ: [string, string][] = [
   ["What if the worker crashes?", "Infrastructure or worker failures settle at $0 USDG."],
   [
     "Is the compute trustless?",
-    "No. GPUs run on managed Modal serverless infrastructure. ExecPod writes verifiable execution receipts (input hash, output hash, duration, cost) to Robinhood Chain. Smart contracts are currently unaudited.",
+    "No. GPUs run on managed Runpod serverless infrastructure. ExecPod writes verifiable execution receipts (input hash, output hash, duration, cost) to Robinhood Chain. Smart contracts are currently unaudited.",
   ],
   [
     "Can I test without connecting a wallet?",
@@ -138,7 +139,7 @@ const Row = ({ k, v, tone }: { k: string; v: React.ReactNode; tone?: "green" | "
 
 export default function Landing() {
   const ticker = [
-    ...TEMPLATE_IDS.map((id) => ({ a: id, b: `${TEMPLATES[id].gpu_type} · 24 GB` })),
+    ...TEMPLATE_IDS.map((id) => ({ a: id, b: gpuLabel(TEMPLATES[id].gpu_type) })),
     ...TEMPLATE_IDS.map((id) => ({ a: enabledModels(TEMPLATES[id])[0]!.split("/")[1]!, b: id })),
     { a: "USDG", b: "6 decimals" },
     { a: "x402", b: "upto scheme" },
@@ -175,8 +176,8 @@ export default function Landing() {
             <span className="text-faint">Never rent idle pods.</span>
           </h1>
           <p className="m-0 max-w-[520px] text-lg leading-relaxed text-muted">
-            ExecPod runs locked AI compute templates on Modal serverless GPUs. Agents authorize a USDG cap via
-            x402, pay only for exact seconds used, and get an on-chain receipt hash.
+            ExecPod runs locked AI compute templates on Runpod serverless GPUs. Agents authorize a USDG cap
+            via x402, pay only for exact seconds used, and get an on-chain receipt hash.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <LinkButton href="/playground">Launch Playground</LinkButton>
@@ -251,7 +252,7 @@ export default function Landing() {
               <span className="text-faint">Zero arbitrary code risk.</span>
             </>
           }
-          lead="v1 restricts execution to audited, versioned Modal containers to prevent crypto-mining and sandbox abuse."
+          lead="v1 restricts execution to three locked, versioned worker images to prevent crypto-mining and sandbox abuse."
         />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4">
           {TEMPLATE_IDS.map((id) => {
@@ -270,8 +271,11 @@ export default function Landing() {
                 </div>
                 <div className="flex items-center justify-between px-7">
                   <h3 className="mono m-0 text-base font-normal">{id}</h3>
-                  <span className="mono rounded-full border border-line px-2.5 py-1 text-xs text-muted">
-                    {t.gpu_type}
+                  <span
+                    className="mono rounded-full border border-line px-2.5 py-1 text-xs text-muted"
+                    title={gpuDetail(t.gpu_type)}
+                  >
+                    {gpuLabel(t.gpu_type)}
                   </span>
                 </div>
                 <dl className="m-0 flex flex-col gap-5 px-7">
@@ -340,8 +344,8 @@ export default function Landing() {
             </MiniPanel>
             <h3 className="mt-2 mb-0 text-[19px] font-semibold">Failed infra = $0</h3>
             <p className="m-0 text-[15px] leading-relaxed text-muted">
-              If a Modal worker errors or times out due to infrastructure failure, settlement is skipped and
-              $0 USDG is charged.
+              If a GPU worker errors or times out due to infrastructure failure, settlement is skipped and $0
+              USDG is charged.
             </p>
           </Frame>
           <Frame className="flex flex-col gap-4 p-6">

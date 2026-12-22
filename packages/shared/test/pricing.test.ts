@@ -10,10 +10,10 @@ import { TEMPLATES } from "../src/templates.js";
 
 describe("pricing", () => {
   it("applies the markup and rounds up", () => {
-    expect(pricePerSecBase("L4", 1000)).toBe(227n); // 206 × 1.1 = 226.6
-    expect(pricePerSecBase("A10G", 1000)).toBe(303n); // 275 × 1.1 = 302.5
-    expect(pricePerSecBase("L40S", 1000)).toBe(609n); // 553 × 1.1 = 608.3
-    expect(pricePerSecBase("L4", 0)).toBe(206n);
+    expect(pricePerSecBase("AMPERE_24", 1000)).toBe(230n); // 209 × 1.1 = 229.9
+    expect(pricePerSecBase("ADA_24", 1000)).toBe(411n); // 373 × 1.1 = 410.3
+    expect(pricePerSecBase("ADA_48_PRO", 1000)).toBe(578n); // 525 × 1.1 = 577.5
+    expect(pricePerSecBase("AMPERE_24", 0)).toBe(209n);
   });
 
   it("caps the timeout by max_seconds, hard cap and budget", () => {

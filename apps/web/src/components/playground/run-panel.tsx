@@ -57,7 +57,7 @@ export function RunPanel(p: {
       meta: signed || p.phase === "pending_signature" ? `upto ${p.maxUsdg}` : "",
     },
     {
-      label: "Running on Modal GPU",
+      label: "Running on a Runpod GPU",
       st: ran ? "done" : f.kind === "running" ? "active" : "todo",
       meta:
         ran && job?.duration_ms != null

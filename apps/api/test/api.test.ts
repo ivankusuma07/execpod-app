@@ -23,7 +23,7 @@ describe("free endpoints", () => {
     const r = await h.app.request("/v1/templates");
     const body = templatesResponseSchema.parse(await readJson(r));
     const bi = body.templates.find((t) => t.template_id === "batch-inference")!;
-    expect(bi.price_per_sec_base_units).toBe("227");
+    expect(bi.price_per_sec_base_units).toBe("230");
     expect(bi.models).toEqual(["Qwen/Qwen2.5-7B-Instruct"]);
     expect(body.chain_id).toBe(46630);
   });
@@ -34,7 +34,7 @@ describe("free endpoints", () => {
     expect(r.status).toBe(200);
     const q = quoteResponseSchema.parse(await readJson(r));
     expect(q.effective_timeout_sec).toBe(120);
-    expect(q.worst_case_cost_usdg).toBe("0.02724"); // 120 s × 227
+    expect(q.worst_case_cost_usdg).toBe("0.0276"); // 120 s × 230
     expect(q.estimate_measured).toBe(false);
   });
 
@@ -177,7 +177,7 @@ describe("GET /v1/jobs/:id output access", () => {
     await h.orchestrator.drive(id);
 
     const anon = await readJson(h.app.request(`/v1/jobs/${id}`));
-    expect(anon).toMatchObject({ status: "completed", settlement_status: "settled", cost_usdg: "0.002815" });
+    expect(anon).toMatchObject({ status: "completed", settlement_status: "settled", cost_usdg: "0.002852" });
     expect(anon.output_url).toBeUndefined();
 
     const withToken = await readJson(

@@ -1,11 +1,13 @@
 import { z } from "zod";
 import raw from "./templates.json" with { type: "json" };
+import { GPU_TYPES } from "./gpus.js";
+
+export { GPU_INFO, GPU_TYPES, gpuDetail, gpuLabel } from "./gpus.js";
 
 export const TEMPLATE_IDS = ["batch-inference", "embedding", "light-finetune"] as const;
 export const templateIdSchema = z.enum(TEMPLATE_IDS);
 export type TemplateId = z.infer<typeof templateIdSchema>;
 
-export const GPU_TYPES = ["L4", "A10G", "L40S"] as const;
 export const gpuTypeSchema = z.enum(GPU_TYPES);
 export type GpuType = z.infer<typeof gpuTypeSchema>;
 
@@ -31,8 +33,6 @@ export type ParamSpec = z.infer<typeof paramSpecSchema>;
 const templateSpecSchema = z.object({
   version: z.string().regex(/^\d+\.\d+\.\d+$/),
   gpu_type: gpuTypeSchema,
-  modal_app: z.string(),
-  modal_function: z.string(),
   hard_cap_sec: z.number().int().positive(),
   min_timeout_sec: z.number().int().positive(),
   input_format: z.enum(["jsonl", "json_texts"]),
@@ -53,7 +53,11 @@ const templateSpecSchema = z.object({
 export type TemplateSpec = z.infer<typeof templateSpecSchema> & { template_id: TemplateId };
 
 const templatesFileSchema = z.object({
-  modal_gpu_rates: z.object({ L4: z.number().int(), A10G: z.number().int(), L40S: z.number().int() }),
+  gpu_rates: z.object({
+    AMPERE_24: z.number().int().positive(),
+    ADA_24: z.number().int().positive(),
+    ADA_48_PRO: z.number().int().positive(),
+  }),
   templates: z.object({
     "batch-inference": templateSpecSchema,
     embedding: templateSpecSchema,
@@ -63,8 +67,8 @@ const templatesFileSchema = z.object({
 
 const parsed = templatesFileSchema.parse(raw);
 
-/** Modal list price per GPU second, in micro-USD (= USDG base units before markup). */
-export const MODAL_GPU_RATES_MICRO: Readonly<Record<GpuType, number>> = parsed.modal_gpu_rates;
+/** Runpod Serverless price per GPU second, in micro-USD (= USDG base units before markup). */
+export const GPU_RATES_MICRO: Readonly<Record<GpuType, number>> = parsed.gpu_rates;
 
 export const TEMPLATES: Readonly<Record<TemplateId, TemplateSpec>> = Object.fromEntries(
   TEMPLATE_IDS.map((id) => [id, { ...parsed.templates[id], template_id: id }]),

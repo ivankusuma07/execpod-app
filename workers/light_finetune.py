@@ -1,8 +1,8 @@
-"""light-finetune@1.0.0 — LoRA (peft) on A10G, JSONL {"prompt","completion"} → zip(adapter + loss curve).
+"""light-finetune@1.0.0 — LoRA (peft), JSONL {"prompt","completion"} → zip(adapter + loss curve).
 
-Deploy:   modal deploy workers/light_finetune.py
-Weights:  modal run workers/weights.py
-Smoke:    modal run workers/light_finetune.py --fixture tests/fixtures/finetune_small.jsonl
+Image:    docker build -f workers/docker/light-finetune.Dockerfile .   (from the repo root)
+Endpoint: Runpod Serverless queue endpoint, model cache = the template's pinned model
+Local:    python light_finetune.py --test_input '{"input": {...}}'  (runpod SDK test mode, needs a GPU)
 """
 
 from __future__ import annotations
@@ -14,33 +14,17 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-import modal
-
 from common import spec
 from common.inputs import parse_finetune
 from common.metering import Meter
-from common.modal_base import (
-    OUTPUTS_ROOT,
-    WEIGHTS_ROOT,
-    finish_image,
-    outputs_volume,
-    weights_volume,
-)
 from common.result import WorkerUserError, WorkOutput
-from common.runner import execute
+from common.runpod_base import make_handler, model_path, serve
 
 TEMPLATE_ID = "light-finetune"
 TPL = spec.template(TEMPLATE_ID)
 BATCH_SIZE = 8
 LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj"]
 ZIP_DATE = (1980, 1, 1, 0, 0, 0)  # fixed timestamps keep the zip bytes (and hash) reproducible
-
-app = modal.App(TPL["modal_app"])
-image = finish_image(
-    modal.Image.debian_slim(python_version="3.12").uv_pip_install(
-        "torch==2.16.0", "transformers==5.27.1", "peft==0.22.0", "accelerate==1.16.0", "safetensors"
-    )
-)
 
 
 # ---------------------------------------------------------------- engine-agnostic logic (unit tested)
@@ -120,12 +104,16 @@ def ensure_loaded(model_id: str, revision: str) -> Any:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        path = spec.weights_dir(model_id, revision, WEIGHTS_ROOT)
+        path = model_path(model_id, revision)
         tok = AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=False)
         if tok.pad_token_id is None:
             tok.pad_token = tok.eos_token
         model = AutoModelForCausalLM.from_pretrained(
-            path, local_files_only=True, trust_remote_code=False, dtype=torch.bfloat16
+            path,
+            local_files_only=True,
+            trust_remote_code=False,
+            dtype=torch.bfloat16,
+            use_kernels=False,  # Hub kernels would be downloaded; workers are offline
         ).to("cuda")
         _BASE.clear()
         _BASE[key] = {"tokenizer": tok, "model": model}
@@ -200,39 +188,8 @@ def work(engine: Any, rows: list[dict[str, str]], params: dict[str, Any], meter:
     )
 
 
-# ---------------------------------------------------------------- Modal functions
-@app.function(
-    image=image,
-    gpu=TPL["gpu_type"],
-    volumes={WEIGHTS_ROOT: weights_volume, OUTPUTS_ROOT: outputs_volume},
-    block_network=True,
-    timeout=TPL["hard_cap_sec"] + 60,
-    scaledown_window=120,
-    max_containers=10,
-)
-def run(job: dict) -> dict:
-    return execute(
-        job,
-        template_id=TEMPLATE_ID,
-        parse=parse,
-        ensure_loaded=ensure_loaded,
-        work=work,
-        outputs_root=OUTPUTS_ROOT,
-        commit=outputs_volume.commit,
-    )
+# ---------------------------------------------------------------- Runpod worker
+handler = make_handler(TEMPLATE_ID, parse=parse, ensure_loaded=ensure_loaded, work=work)
 
-
-@app.local_entrypoint()
-def main(fixture: str = "tests/fixtures/finetune_small.jsonl"):
-    job = {
-        "job_id": "0x" + "00" * 31 + "03",
-        "template_version": spec.version_tag(TEMPLATE_ID),
-        "model": TPL["models"][0]["id"],
-        "params": {"epochs": 1, "rank": 8, "lr": 2e-4, "max_seq_len": 256},
-        "input_bytes": Path(fixture).read_bytes(),
-        "input_volume_path": None,
-        "timeout_sec": 300,
-    }
-    result = run.remote(job)
-    result.pop("output_inline", None)
-    print(json.dumps(result, indent=2))
+if __name__ == "__main__":
+    serve(handler)

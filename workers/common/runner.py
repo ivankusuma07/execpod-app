@@ -8,11 +8,12 @@ Template modules supply three callables:
 
 from __future__ import annotations
 
+import base64
+import binascii
 import logging
 import re
 import traceback
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 from . import spec
@@ -23,25 +24,34 @@ from .result import WorkerUserError, WorkOutput, build_result, empty_output_fiel
 log = logging.getLogger("execpod.worker")
 
 JOB_ID_RE = re.compile(r"^0x[0-9a-f]{64}$")
-INPUTS_ROOT = "/inputs"
+
+Fetch = Callable[[str, int], bytes]
+Upload = Callable[[str, bytes, str], None]  # (url, data, content_type)
 
 
-def _read_input(job: dict[str, Any], max_bytes: int) -> bytes:
-    data = job.get("input_bytes")
-    path = job.get("input_volume_path")
-    if data is not None and path is not None:
-        raise WorkerUserError("INVALID_INPUT", "provide input_bytes or input_volume_path, not both")
-    if data is not None:
-        if not isinstance(data, bytes | bytearray | memoryview):
-            raise WorkerUserError("INVALID_INPUT", "input_bytes must be bytes")
-        return bytes(data)
-    if path is not None:
-        p = Path(path)
-        if not str(path).startswith(INPUTS_ROOT + "/") or ".." in p.parts:
-            raise WorkerUserError("INVALID_INPUT", "input_volume_path outside the inputs volume")
-        if p.stat().st_size > max_bytes:
+def _read_input(job: dict[str, Any], max_bytes: int, fetch: Fetch | None) -> bytes:
+    """Small inputs arrive inline as base64, larger ones as a pre-signed GET URL (/run caps at 10 MB)."""
+    b64 = job.get("input_b64")
+    url = job.get("input_url")
+    if b64 is not None and url is not None:
+        raise WorkerUserError("INVALID_INPUT", "provide input_b64 or input_url, not both")
+    if b64 is not None:
+        if not isinstance(b64, str) or len(b64) > (max_bytes + 2) // 3 * 4 + 4:
             raise WorkerUserError("INPUT_TOO_LARGE", f"input exceeds {max_bytes} bytes")
-        return p.read_bytes()
+        try:
+            data = base64.b64decode(b64, validate=True)
+        except (binascii.Error, ValueError) as e:
+            raise WorkerUserError("INVALID_INPUT", "input_b64 is not valid base64") from e
+        if len(data) > max_bytes:
+            raise WorkerUserError("INPUT_TOO_LARGE", f"input exceeds {max_bytes} bytes")
+        return data
+    if url is not None:
+        if not isinstance(url, str) or not url.startswith("https://") and not url.startswith("http://"):
+            raise WorkerUserError("INVALID_INPUT", "input_url must be an http(s) URL")
+        if fetch is None:
+            raise RuntimeError("no input fetcher configured")
+        # A fetch failure is ours (storage or network), so it raises a plain error: failed_infra, $0.
+        return fetch(url, max_bytes)
     raise WorkerUserError("INVALID_INPUT", "no input provided")
 
 
@@ -52,8 +62,8 @@ def execute(
     parse: Callable[[bytes, dict[str, Any]], Any],
     ensure_loaded: Callable[[str, str], Any],
     work: Callable[[Any, Any, dict[str, Any], Meter], WorkOutput],
-    outputs_root: str = "/outputs",
-    commit: Callable[[], None] | None = None,
+    fetch: Fetch | None = None,
+    upload: Upload | None = None,
     meter: Meter | None = None,
 ) -> dict[str, Any]:
     tpl = spec.template(template_id)
@@ -86,7 +96,7 @@ def execute(
             raise WorkerUserError("INVALID_REQUEST", "job_id must be lowercase 0x-prefixed bytes32 hex")
         if job.get("template_version") != tag:
             raise WorkerUserError("INVALID_REQUEST", f"template_version must be {tag}")
-        data = _read_input(job, tpl["max_input_bytes"])
+        data = _read_input(job, tpl["max_input_bytes"], fetch)
         input_hash = keccak256_hex(data)
         try:
             params = spec.validate_params(template_id, job.get("params") or {})
@@ -114,7 +124,9 @@ def execute(
         out = work(engine, parsed, params, m)
         m.stop()
         metrics.update(out.metrics)
-        fields = pack_output(job_id, out, outputs_root, commit)
+        put_url = job.get("output_put_url")
+        put = (lambda b, ct: upload(str(put_url), b, ct)) if upload and put_url else None
+        fields = pack_output(out, put)
         return build_result(
             job_id=job_id,
             template_version=tag,

@@ -1,0 +1,8 @@
+# Build context is the repo root; the worker image needs only these files.
+*
+!packages/shared/src/templates.json
+!workers/common/*.py
+!workers/requirements/*.txt
+!workers/batch_inference.py
+!workers/embedding.py
+!workers/light_finetune.py

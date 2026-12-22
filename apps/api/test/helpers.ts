@@ -1,3 +1,4 @@
+import { base64ToBytes } from "../src/services/bytes.js";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { encodePaymentSignatureHeader } from "@x402/core/http";
@@ -56,8 +57,6 @@ export function fakeWorkers() {
     }),
     poll: vi.fn(async (callId) => outcome(spawned[Number(callId.slice(3)) - 1]!)),
     cancel: vi.fn(async () => {}),
-    readOutput: vi.fn(async () => new Uint8Array()),
-    deleteOutput: vi.fn(async () => {}),
   };
   return w;
 }
@@ -70,19 +69,19 @@ export function okResult(job: Record<string, unknown>, over: Partial<WorkerResul
     exit_status: "completed",
     error_code: null,
     error_message: null,
-    gpu_type: "L4",
+    gpu_type: "AMPERE_24",
     started_at: "2026-12-21T12:00:00.000Z",
     finished_at: "2026-12-21T12:00:12.400Z",
     duration_ms: 12_400,
     load_ms: 2_400,
     run_ms: 10_000,
-    input_hash: hashBytes(job.input_bytes as Uint8Array),
+    input_hash: hashBytes(base64ToBytes(job.input_b64 as string)),
     output_hash: hashBytes(out),
     output_inline: out,
     output_encoding: "utf8",
     output_content_type: "application/jsonl",
     output_filename: "output.jsonl",
-    output_volume_path: null,
+    output_uploaded: false,
     output_bytes: out.length,
     metrics: { items: 1 },
     ...over,

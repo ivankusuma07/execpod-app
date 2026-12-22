@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { base64ToBytes } from "./bytes.js";
+import { base64ToBytes, bytesToBase64 } from "./bytes.js";
 import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import { getAddress, type Hex } from "viem";
 import {
@@ -37,7 +37,7 @@ export interface OrchestratorDeps {
   relayer: Relayer | null;
   log: Logger;
   now?: () => number;
-  /** Max time of one Modal poll; keeps loops responsive. */
+  /** Max time of one worker poll; keeps loops responsive. */
   pollWaitMs?: number;
 }
 
@@ -45,7 +45,13 @@ export const MAX_SETTLE_ATTEMPTS = 3;
 /** Settlement must land this long before the Permit2 deadline. */
 const SETTLE_MARGIN_SEC = 180;
 const OUTPUT_KEY = (jobId: string, filename: string) => `outputs/${jobId}/${filename}`;
+/** Where a worker PUTs an output too large to return inline; copied to OUTPUT_KEY then deleted. */
+const UPLOAD_KEY = (jobId: string) => `outputs/${jobId}/worker-upload`;
 const MAX_OUTPUT_BYTES = 512 * 1024 * 1024;
+/** Runpod caps a /run body at 10 MB; base64 inflates by 4/3, so inline only inputs up to 6 MiB. */
+const INLINE_INPUT_LIMIT = 6 * 1024 * 1024;
+const MIN_URL_TTL_SEC = 15 * 60;
+const MAX_URL_TTL_SEC = 7 * 24 * 3600;
 
 const backoff = (attempt: number, baseSec = 15) => new Date(Date.now() + baseSec * 1000 * 2 ** attempt);
 
@@ -131,21 +137,28 @@ export class Orchestrator {
     const t = TEMPLATES[job.templateId as TemplateId];
     let callId: string;
     try {
+      // Pre-signed URLs must outlive queueing and the run; settlement gives up at the Permit2 deadline.
+      const ttl = Math.min(
+        MAX_URL_TTL_SEC,
+        Math.max(MIN_URL_TTL_SEC, Number(job.permit2Deadline) - this.now()),
+      );
       const input = await this.d.storage.get(job.inputRef, t.max_input_bytes);
+      const inline = input.length <= INLINE_INPUT_LIMIT;
       callId = await this.d.workers.spawn(job.templateId as TemplateId, {
         job_id: job.jobId,
         template_version: job.templateVersion,
         model: job.model,
         params: job.params,
-        input_bytes: input,
-        input_volume_path: null,
+        input_b64: inline ? bytesToBase64(input) : null,
+        input_url: inline ? null : await this.d.storage.presignGet(job.inputRef, ttl),
+        output_put_url: await this.d.storage.presignUpload(UPLOAD_KEY(job.jobId), ttl),
         timeout_sec: job.effectiveTimeoutSec,
       });
     } catch (e) {
       this.d.log.error({ jobId: job.jobId, err: String(e) }, "spawn failed");
       return this.infraFailure(job, "payment_verified", "SPAWN_FAILED");
     }
-    return this.d.repo.transition(job.jobId, "payment_verified", "queued", { modalCallId: callId });
+    return this.d.repo.transition(job.jobId, "payment_verified", "queued", { workerCallId: callId });
   }
 
   // ---------------------------------------------------------------- poll
@@ -155,17 +168,17 @@ export class Orchestrator {
     const giveUpAt = Number(job.permit2Deadline) - SETTLE_MARGIN_SEC;
     const remainingMs = (giveUpAt - this.now()) * 1000;
     if (remainingMs <= 0) {
-      await this.d.workers.cancel(job.modalCallId!);
+      await this.d.workers.cancel(job.workerCallId!);
       return this.infraFailure(job, state, "WORKER_DEADLINE_EXCEEDED");
     }
     const outcome = await this.d.workers.poll(
-      job.modalCallId!,
+      job.workerCallId!,
       Math.min(remainingMs, this.d.pollWaitMs ?? 30_000),
     );
     if (outcome.kind === "pending") {
       return state === "queued" ? this.d.repo.transition(job.jobId, "queued", "running") : job;
     }
-    if (outcome.kind === "error") return this.infraFailure(job, state, `MODAL_${outcome.error}`);
+    if (outcome.kind === "error") return this.infraFailure(job, state, `WORKER_${outcome.error}`);
 
     const parsed = workerResultSchema.safeParse(outcome.result);
     if (!parsed.success) {
@@ -192,7 +205,7 @@ export class Orchestrator {
         if (hashBytes(bytes) !== r.output_hash) return this.infraFailure(job, state, "OUTPUT_HASH_MISMATCH");
         outputRef = OUTPUT_KEY(job.jobId, r.output_filename ?? "output.bin");
         await this.d.storage.put(outputRef, bytes, r.output_content_type ?? "application/octet-stream");
-        if (r.output_volume_path) await this.d.workers.deleteOutput(job.jobId).catch(() => undefined);
+        if (r.output_uploaded) await this.d.storage.delete(UPLOAD_KEY(job.jobId)).catch(() => undefined);
       } catch (e) {
         this.d.log.error({ jobId: job.jobId, err: String(e) }, "output copy failed");
         return this.infraFailure(job, state, "OUTPUT_COPY_FAILED");
@@ -238,10 +251,8 @@ export class Orchestrator {
         ? base64ToBytes(r.output_inline)
         : new TextEncoder().encode(r.output_inline);
     }
-    if (!r.output_volume_path || !r.output_filename) throw new Error("output missing");
-    const bytes = await this.d.workers.readOutput(job.jobId, r.output_filename);
-    if (bytes.length > MAX_OUTPUT_BYTES) throw new Error("output too large");
-    return bytes;
+    if (!r.output_uploaded || !r.output_filename) throw new Error("output missing");
+    return this.d.storage.get(UPLOAD_KEY(job.jobId), MAX_OUTPUT_BYTES);
   }
 
   private infraFailure(job: JobRow, from: "payment_verified" | "queued" | "running", code: string) {

@@ -1,0 +1,2 @@
+# Shared by every worker image. The runpod SDK is pinned per template: vllm limits fastapi.
+pycryptodome==4.8.0

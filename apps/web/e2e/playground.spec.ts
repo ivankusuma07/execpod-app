@@ -48,7 +48,7 @@ test("API down: the playground says so and still shows the template spec", async
   await apiDown(page);
   await page.goto("/playground");
   await expect(page.getByText("The ExecPod API is unreachable.")).toBeVisible();
-  await expect(page.getByRole("radio", { name: /^light-finetune/ })).toContainText("A10G");
+  await expect(page.getByRole("radio", { name: /^light-finetune/ })).toContainText("24 GB GPU");
 });
 
 test("wrong-network wallet gets a switch prompt, not a pay button", async ({ page }) => {

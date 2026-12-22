@@ -4,7 +4,7 @@
  *
  * Real: Permit2 + x402 upto proxy (forked bytecode), Multicall3, our MockUSDG and ExecPodReceiptRegistry
  * (deployed from contracts/out), the facilitator HTTP service with the official x402 upto scheme, the API,
- * orchestrator, relayer and indexer on Postgres. Fake: only the Modal worker.
+ * orchestrator, relayer and indexer on Postgres. Fake: only the GPU worker.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -295,11 +295,11 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
           ev: (await h.repo.events(jobId)).map((e) => [e.toState, e.detail]),
         }),
       );
-    expect(job.costBase).toBe(2815n);
+    expect(job.costBase).toBe(2852n);
 
     // Exactly the metered cost moved payer → revenue wallet; the 0.50 ceiling did not.
-    expect(await balance(acct.address)).toBe(before.payer - 2815n);
-    expect(await balance(revenue)).toBe(before.revenue + 2815n);
+    expect(await balance(acct.address)).toBe(before.payer - 2852n);
+    expect(await balance(revenue)).toBe(before.revenue + 2852n);
     const settleRc = await pub.getTransactionReceipt({ hash: job.paymentTx! });
     expect(settleRc.status).toBe("success");
 
@@ -316,7 +316,7 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
       outputHash: job.outputHash,
       paymentTx: job.paymentTx,
       durationMs: 12_400,
-      costUsdg: 2815n,
+      costUsdg: 2852n,
     });
 
     expect(await h.indexer.syncOnce()).toBe(1);
@@ -324,12 +324,12 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
     expect(r).toMatchObject({
       job_id: jobId,
       payment_tx: job.paymentTx,
-      cost_usdg: "0.002815",
+      cost_usdg: "0.002852",
       status: "completed",
     });
     expect(await readJson(h.app.request("/v1/stats"))).toMatchObject({
       completed_jobs: 1,
-      total_usdg_settled: "0.002815",
+      total_usdg_settled: "0.002852",
     });
   }, 120_000);
 
@@ -432,9 +432,9 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
     expect(v).toMatchObject({ verified: true, output_verified: true });
     expect(v.checks.find((c) => c.name === "payment_transfer")!.chain).toMatchObject({
       status: "success",
-      usdg_transferred: "2815",
+      usdg_transferred: "2852",
     });
-    expect((await client.usdgBalance()).base).toBe(100_000_000n - 2815n);
+    expect((await client.usdgBalance()).base).toBe(100_000_000n - 2852n);
   }, 120_000);
 
   it("SDK: verifyReceipt fails for a job the registry does not have", async () => {
@@ -516,8 +516,8 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
       const r = await pending;
       expect(r.isError).toBe(false);
       const t = getTemplate(j.template_id)!;
-      // +10% markup over Modal's per-second rate, ceil to base units; 12.4 s metered by the fake worker.
-      const price = t.gpu_type === "L4" ? 227n : 303n;
+      // +10% markup over the Runpod per-second rate, ceil to base units; 12.4 s metered by the fake worker.
+      const price = 230n; // every template runs on AMPERE_24 (209 × 1.1, rounded up)
       const cost = (12_400n * price + 999n) / 1000n;
       expect(r.data).toMatchObject({
         status: "completed",

@@ -27,7 +27,7 @@ async function seed(n: number) {
       paymentTx: h32(4000 + i),
       durationMs: 1000 * i,
       costBase: BigInt(227 * i),
-      gpuType: "L4",
+      gpuType: "AMPERE_24",
       recordedAt: new Date(1_700_000_000_000 + i * 1000),
     });
   }

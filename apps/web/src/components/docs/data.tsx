@@ -8,6 +8,7 @@ import { env, explorerUrl } from "@/lib/env";
 import { formatInt } from "@/lib/format";
 import { fmtBytes } from "@/lib/input-check";
 import { CopyIconButton } from "../ui/copy-button";
+import { gpuLabel } from "@execpod/shared/gpus";
 
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
@@ -132,7 +133,7 @@ export function LimitsTable() {
         {(
           [
             ["Version", (id) => TEMPLATES[id].version],
-            ["GPU", (id) => TEMPLATES[id].gpu_type],
+            ["GPU", (id) => `${gpuLabel(TEMPLATES[id].gpu_type)} (${TEMPLATES[id].gpu_type})`],
             ["Price per second", (id) => `${formatUsdg(pricePerSecBase(TEMPLATES[id].gpu_type))} USDG`],
             ["Model", (id) => enabledModels(TEMPLATES[id]).join(", ")],
             ["Max input", (id) => fmtBytes(TEMPLATES[id].max_input_bytes)],

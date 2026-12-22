@@ -56,7 +56,8 @@ export const jobs = pgTable(
     exitStatus: text("exit_status"),
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
-    modalCallId: text("modal_call_id"),
+    /** Runpod job handle, "<endpoint_id>:<job_id>". */
+    workerCallId: text("worker_call_id"),
     startedAt: tsz("started_at"),
     finishedAt: tsz("finished_at"),
     durationMs: integer("duration_ms"),

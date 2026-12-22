@@ -25,7 +25,7 @@ describe("schemas", () => {
       template_version: "batch-inference@1.0.0",
       exit_status: "completed",
       error_code: null,
-      gpu_type: "L4",
+      gpu_type: "AMPERE_24",
       started_at: "2026-12-21T12:00:00.123Z",
       finished_at: "2026-12-21T12:00:12.523Z",
       duration_ms: 12400,
@@ -37,13 +37,13 @@ describe("schemas", () => {
       output_encoding: "utf8",
       output_content_type: "application/jsonl",
       output_filename: "output.jsonl",
-      output_volume_path: null,
+      output_uploaded: false,
       output_bytes: 2,
       metrics: {},
     };
     expect(workerResultSchema.safeParse(r).success).toBe(true);
     expect(workerResultSchema.safeParse({ ...r, run_ms: 1 }).success).toBe(false);
-    expect(workerResultSchema.safeParse({ ...r, output_volume_path: "/outputs/x" }).success).toBe(false);
+    expect(workerResultSchema.safeParse({ ...r, output_uploaded: true }).success).toBe(false);
   });
 
   it("maps error codes to HTTP status", () => {

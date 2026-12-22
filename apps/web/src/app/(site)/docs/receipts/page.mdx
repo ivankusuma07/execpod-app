@@ -7,22 +7,22 @@ export const metadata = {
 
 Every charged job (`completed` or `timeout`) gets a write-once receipt in `ExecPodReceiptRegistry`. Failed jobs settle at $0 and get no receipt.
 
-> A receipt proves what was recorded and paid. It does not prove the GPU work itself, which runs on managed Modal infrastructure. ExecPod contracts are unaudited.
+> A receipt proves what was recorded and paid. It does not prove the GPU work itself, which runs on managed Runpod infrastructure. ExecPod contracts are unaudited.
 
 ## What is recorded
 
-| Field        | Meaning                                    |
-| ------------ | ------------------------------------------ |
-| `requester`  | the wallet that signed the payment         |
-| `status`     | `1` completed, `2` timeout                 |
-| `templateId` | `keccak256("batch-inference@1.0.0")`, etc. |
-| `inputHash`  | `keccak256` of the raw input bytes         |
-| `outputHash` | `keccak256` of the output artifact bytes   |
-| `paymentTx`  | the USDG settlement transaction            |
-| `durationMs` | billed GPU time                            |
-| `costUsdg`   | charged amount, 6-decimal base units       |
-| `gpuType`    | `bytes32("L4")` or `bytes32("A10G")`       |
-| `recordedAt` | block timestamp, set by the contract       |
+| Field        | Meaning                                     |
+| ------------ | ------------------------------------------- |
+| `requester`  | the wallet that signed the payment          |
+| `status`     | `1` completed, `2` timeout                  |
+| `templateId` | `keccak256("batch-inference@1.0.0")`, etc.  |
+| `inputHash`  | `keccak256` of the raw input bytes          |
+| `outputHash` | `keccak256` of the output artifact bytes    |
+| `paymentTx`  | the USDG settlement transaction             |
+| `durationMs` | billed GPU time                             |
+| `costUsdg`   | charged amount, 6-decimal base units        |
+| `gpuType`    | `bytes32("AMPERE_24")`: the Runpod GPU pool |
+| `recordedAt` | block timestamp, set by the contract        |
 
 The job ID is `keccak256(chainId, requester, permit2Nonce)`. It is fixed by the payment you sign, so the ID in the `402` requirements is the ID on-chain.
 

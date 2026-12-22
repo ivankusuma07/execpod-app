@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import base64
-import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 from .hashing import keccak256_hex
 from .metering import Meter, iso_ms
 
-INLINE_OUTPUT_LIMIT = 4 * 1024 * 1024
+# Runpod returns results through its job status API; keep them small and upload anything larger.
+INLINE_OUTPUT_LIMIT = 1024 * 1024
 TEXT_TYPES = ("application/jsonl", "application/json", "text/plain")
 
 
@@ -33,8 +33,8 @@ class WorkOutput:
     timed_out: bool = False
 
 
-def pack_output(job_id: str, out: WorkOutput, outputs_root: str, commit=None) -> dict[str, Any]:
-    """Small outputs go inline; larger ones are written to the outputs volume for the API to copy."""
+def pack_output(out: WorkOutput, put: Callable[[bytes, str], None] | None = None) -> dict[str, Any]:
+    """Small outputs go inline in the job result; larger ones are PUT to the job's pre-signed URL."""
     fields: dict[str, Any] = {
         "output_hash": keccak256_hex(out.data),
         "output_content_type": out.content_type,
@@ -42,7 +42,7 @@ def pack_output(job_id: str, out: WorkOutput, outputs_root: str, commit=None) ->
         "output_bytes": len(out.data),
         "output_inline": None,
         "output_encoding": None,
-        "output_volume_path": None,
+        "output_uploaded": False,
     }
     if len(out.data) <= INLINE_OUTPUT_LIMIT:
         if out.content_type in TEXT_TYPES:
@@ -52,15 +52,10 @@ def pack_output(job_id: str, out: WorkOutput, outputs_root: str, commit=None) ->
             fields["output_inline"] = base64.b64encode(out.data).decode("ascii")
             fields["output_encoding"] = "base64"
         return fields
-    job_dir = Path(outputs_root) / job_id
-    job_dir.mkdir(parents=True, exist_ok=True)
-    path = job_dir / out.filename
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_bytes(out.data)
-    os.replace(tmp, path)
-    if commit is not None:
-        commit()
-    fields["output_volume_path"] = str(path).replace("\\", "/")
+    if put is None:
+        raise RuntimeError("output exceeds the inline limit and no upload URL was given")
+    put(out.data, out.content_type)
+    fields["output_uploaded"] = True
     return fields
 
 
@@ -72,7 +67,7 @@ def empty_output_fields() -> dict[str, Any]:
         "output_bytes": None,
         "output_inline": None,
         "output_encoding": None,
-        "output_volume_path": None,
+        "output_uploaded": False,
     }
 
 

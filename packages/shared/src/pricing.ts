@@ -1,15 +1,15 @@
-import { MODAL_GPU_RATES_MICRO, type GpuType, type TemplateSpec } from "./templates.js";
+import { GPU_RATES_MICRO, type GpuType, type TemplateSpec } from "./templates.js";
 
 export const DEFAULT_MARKUP_BPS = 1000;
 export const MIN_BILLABLE_MS = 1000;
 
 const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
 
-/** price_per_sec (USDG base units) = ceil(modal_rate × (1 + bps/10000)). */
+/** price_per_sec (USDG base units) = ceil(runpod_rate × (1 + bps/10000)). */
 export function pricePerSecBase(gpu: GpuType, markupBps: number = DEFAULT_MARKUP_BPS): bigint {
   if (!Number.isInteger(markupBps) || markupBps < 0)
     throw new Error("markupBps must be a non-negative integer");
-  const rate = BigInt(MODAL_GPU_RATES_MICRO[gpu]);
+  const rate = BigInt(GPU_RATES_MICRO[gpu]);
   return ceilDiv(rate * BigInt(10_000 + markupBps), 10_000n);
 }
 
