@@ -5,7 +5,7 @@
  *   ExecPodReceiptRegistry deployed from contracts/out → facilitator HTTP service → API with the real
  *   orchestrator, relayer and indexer on a throwaway Postgres container.
  *
- * Only the GPU worker is SIMULATED: no Modal call is made, outputs say so ("simulated": true), and the
+ * Only the GPU worker is SIMULATED: no Runpod call is made, outputs say so ("simulated": true), and the
  * metered duration is the template's quote estimate. Use it to click through the paid flow with test
  * USDG; never point a mainnet build at it.
  *
@@ -102,19 +102,18 @@ function simulatedWorkers(): WorkerClient {
       const c = calls.get(callId);
       if (!c) return { kind: "error", error: "unknown call", retryable: false };
       if (Date.now() - c.at < 3_000) return { kind: "pending" };
+      // The simulator reads inline inputs only (up to 6 MiB); a URL input fails as infra ($0).
+      if (typeof c.job.input_b64 !== "string")
+        return { kind: "error", error: "SIMULATOR_INLINE_ONLY", retryable: false };
       return { kind: "done", result: simulate(c.templateId, c.job) };
     },
     async cancel() {},
-    async readOutput() {
-      return new Uint8Array();
-    },
-    async deleteOutput() {},
   };
 }
 
 function simulate(templateId: string, job: Record<string, unknown>): WorkerResult {
   const t = getTemplate(templateId)!;
-  const input = job.input_bytes as Uint8Array;
+  const input = new Uint8Array(Buffer.from(job.input_b64 as string, "base64"));
   const text = new TextDecoder().decode(input);
   let out: string;
   let metrics: Record<string, unknown>;
@@ -197,7 +196,7 @@ function simulate(templateId: string, job: Record<string, unknown>): WorkerResul
     output_encoding: "utf8",
     output_content_type: contentType,
     output_filename: filename,
-    output_volume_path: null,
+    output_uploaded: false,
     output_bytes: new TextEncoder().encode(out).length,
     metrics,
   };

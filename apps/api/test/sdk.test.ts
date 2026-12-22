@@ -44,7 +44,7 @@ describe("SDK ↔ API", () => {
     ]);
     expect(t.usdg_address?.toLowerCase()).toBe(USDG.toLowerCase());
     const q = await c.quote(args);
-    expect(q).toMatchObject({ valid: true, gpu_type: "L4", effective_timeout_sec: 120 });
+    expect(q).toMatchObject({ valid: true, gpu_type: "AMPERE_24", effective_timeout_sec: 120 });
   });
 
   it("run → settle → waitForJob → verified output", async () => {
@@ -57,10 +57,10 @@ describe("SDK ↔ API", () => {
       accessToken: created.access_token,
       intervalMs: 10,
     });
-    expect(job).toMatchObject({ status: "completed", settlement_status: "settled", cost_base_units: "2815" });
+    expect(job).toMatchObject({ status: "completed", settlement_status: "settled", cost_base_units: "2852" });
     const out = await client.getOutput(job);
     expect(new TextDecoder().decode(out!)).toContain("q1");
-    expect(h.facilitator.settles[0]!.amount).toBe("2815");
+    expect(h.facilitator.settles[0]!.amount).toBe("2852");
   });
 
   it("reads private output with an EIP-191 signature from the requester only", async () => {
@@ -73,7 +73,7 @@ describe("SDK ↔ API", () => {
     const seen = await stranger.getJob(created.job_id);
     expect(seen.output_url ?? null).toBeNull();
     expect(seen.output_inline ?? null).toBeNull();
-    expect(seen.cost_usdg).toBe("0.002815"); // status/cost/hashes stay public
+    expect(seen.cost_usdg).toBe("0.002852"); // status/cost/hashes stay public
     expect(seen.requester.toLowerCase()).toBe(account.address.toLowerCase());
   });
 

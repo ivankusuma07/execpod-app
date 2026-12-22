@@ -1,0 +1,2 @@
+# Pinned GPU runtime for batch-inference. Shared runtime pins come from common.txt.
+vllm==0.35.0

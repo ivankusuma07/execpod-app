@@ -10,7 +10,7 @@ import { httpFacilitator } from "./lib/facilitator.js";
 import { redisRateLimiter } from "./lib/redis.js";
 import { viemRelayer } from "./lib/relayer.js";
 import { s3Storage } from "./lib/storage.js";
-import { modalWorkers } from "./lib/workers.js";
+import { runpodWorkers } from "./lib/workers.js";
 import { Indexer } from "./services/indexer.js";
 import { JobRepo } from "./services/jobs.js";
 import { Orchestrator } from "./services/orchestrator.js";
@@ -47,11 +47,16 @@ const storage = s3Storage({
 });
 await storage.ensureBucket();
 const facilitator = httpFacilitator(cfg.X402_FACILITATOR_URL, cfg.FACILITATOR_API_KEY);
-const workers = modalWorkers({
-  tokenId: cfg.MODAL_TOKEN_ID,
-  tokenSecret: cfg.MODAL_TOKEN_SECRET,
-  environment: cfg.MODAL_ENVIRONMENT,
+const workers = runpodWorkers({
+  apiKey: cfg.RUNPOD_API_KEY,
+  endpoints: {
+    "batch-inference": cfg.RUNPOD_ENDPOINT_BATCH_INFERENCE,
+    embedding: cfg.RUNPOD_ENDPOINT_EMBEDDING,
+    "light-finetune": cfg.RUNPOD_ENDPOINT_LIGHT_FINETUNE,
+  },
 });
+if (cfg.WORKER_ENABLED && !cfg.RUNPOD_API_KEY)
+  log.warn({}, "RUNPOD_API_KEY unset: every paid job will fail as failed_infra (charged $0)");
 const relayer =
   cfg.RELAYER_PRIVATE_KEY && cfg.RECEIPT_REGISTRY_ADDRESS
     ? viemRelayer({

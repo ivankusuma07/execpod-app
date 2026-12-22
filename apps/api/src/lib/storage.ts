@@ -16,6 +16,8 @@ export interface Storage {
   size(key: string): Promise<number | null>;
   delete(key: string): Promise<void>;
   presignPut(key: string, contentType: string, sizeBytes: number, expiresSec: number): Promise<string>;
+  /** PUT URL for a worker output of unknown size; readers cap the size when they fetch it. */
+  presignUpload(key: string, expiresSec: number): Promise<string>;
   presignGet(key: string, expiresSec: number, filename?: string): Promise<string>;
 }
 
@@ -80,6 +82,9 @@ export function s3Storage(o: S3Options): Storage {
         { expiresIn: expiresSec },
       );
     },
+    presignUpload(key, expiresSec) {
+      return getSignedUrl(pub, new PutObjectCommand({ Bucket, Key: key }), { expiresIn: expiresSec });
+    },
     presignGet(key, expiresSec, filename) {
       return getSignedUrl(
         pub,
@@ -117,6 +122,9 @@ export function memoryStorage(): Storage & { objects: Map<string, Uint8Array> } 
     },
     async presignPut(key) {
       return `http://storage.test/put/${encodeURIComponent(key)}`;
+    },
+    async presignUpload(key) {
+      return `http://storage.test/upload/${encodeURIComponent(key)}`;
     },
     async presignGet(key) {
       return `http://storage.test/get/${encodeURIComponent(key)}`;

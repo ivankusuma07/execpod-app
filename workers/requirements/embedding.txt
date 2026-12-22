@@ -1,0 +1,5 @@
+# Pinned GPU runtime for embedding.
+torch==2.16.0
+sentence-transformers==6.3.0
+transformers==5.27.1
+numpy==2.5.5

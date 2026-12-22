@@ -20,7 +20,7 @@ export function templateIdHash(versionTag: string): Hex {
   return keccak256(toBytes(versionTag));
 }
 
-/** On-chain gpuType = bytes32("L4"), right-padded. */
+/** On-chain gpuType = bytes32("AMPERE_24"), right-padded. */
 export function gpuTypeBytes32(gpu: string): Hex {
   if (gpu.length === 0 || gpu.length > 32) throw new Error("gpu label must be 1-32 bytes");
   return stringToHex(gpu, { size: 32 });

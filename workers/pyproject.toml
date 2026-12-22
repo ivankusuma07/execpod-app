@@ -1,10 +1,9 @@
 [project]
 name = "execpod-workers"
 version = "0.1.0"
-description = "ExecPod Modal GPU workers (locked templates)"
+description = "ExecPod Runpod Serverless GPU workers (locked templates)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "modal==1.7.1",
   "pycryptodome==4.8.0",
   "numpy==2.5.5",
 ]

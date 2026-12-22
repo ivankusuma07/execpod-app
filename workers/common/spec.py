@@ -9,7 +9,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-# Inside the Modal image the file is copied to /root/templates.json; locally we read it from the repo.
+# In the worker image EXECPOD_TEMPLATES_JSON points at the baked-in copy; locally we read it from the repo.
 _CANDIDATES = (
     Path(os.environ.get("EXECPOD_TEMPLATES_JSON", "/nonexistent")),
     Path("/root/templates.json"),

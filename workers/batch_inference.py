@@ -1,8 +1,8 @@
-"""batch-inference@1.0.0 — vLLM on L4, JSONL {"id","prompt"} → JSONL {"id","completion","finish_reason"}.
+"""batch-inference@1.0.0 — vLLM, JSONL {"id","prompt"} → JSONL {"id","completion","finish_reason"}.
 
-Deploy:   modal deploy workers/batch_inference.py
-Weights:  modal run workers/weights.py
-Smoke:    modal run workers/batch_inference.py --fixture tests/fixtures/batch_small.jsonl
+Image:    docker build -f workers/docker/batch-inference.Dockerfile .   (from the repo root)
+Endpoint: Runpod Serverless queue endpoint, model cache = the template's pinned model
+Local:    python batch_inference.py --test_input '{"input": {...}}'  (runpod SDK test mode, needs a GPU)
 """
 
 from __future__ import annotations
@@ -11,33 +11,16 @@ import json
 import time
 from typing import Any
 
-import modal
-
 from common import spec
 from common.inputs import parse_batch_inference
 from common.metering import Meter
-from common.modal_base import (
-    OUTPUTS_ROOT,
-    WEIGHTS_ROOT,
-    finish_image,
-    outputs_volume,
-    weights_volume,
-)
 from common.result import WorkerUserError, WorkOutput
-from common.runner import execute
+from common.runpod_base import make_handler, model_path, serve
 
 TEMPLATE_ID = "batch-inference"
 TPL = spec.template(TEMPLATE_ID)
 MAX_MODEL_LEN = 8192
 CHUNK_SIZE = 64
-
-app = modal.App(TPL["modal_app"])
-image = finish_image(
-    modal.Image.debian_slim(python_version="3.12")
-    .uv_pip_install("vllm==0.35.0")
-    # Keep the engine in-process: no local ZMQ sockets needed under block_network.
-    .env({"VLLM_ENABLE_V1_MULTIPROCESSING": "0"})
-)
 
 
 # ---------------------------------------------------------------- engine-agnostic logic (unit tested)
@@ -108,8 +91,8 @@ def ensure_loaded(model_id: str, revision: str) -> Any:
         from vllm import LLM
 
         llm = LLM(
-            model=spec.weights_dir(model_id, revision, WEIGHTS_ROOT),
-            tokenizer=spec.weights_dir(model_id, revision, WEIGHTS_ROOT),
+            model=model_path(model_id, revision),
+            tokenizer=model_path(model_id, revision),
             dtype="bfloat16",
             max_model_len=MAX_MODEL_LEN,
             gpu_memory_utilization=0.92,
@@ -150,42 +133,8 @@ def work(llm: Any, rows: list[dict[str, str]], params: dict[str, Any], meter: Me
     )
 
 
-# ---------------------------------------------------------------- Modal functions
-@app.function(
-    image=image,
-    gpu=TPL["gpu_type"],
-    volumes={WEIGHTS_ROOT: weights_volume, OUTPUTS_ROOT: outputs_volume},
-    block_network=True,
-    # Hard kill at the template cap plus startup headroom; per-job timeouts are enforced in the handler.
-    timeout=TPL["hard_cap_sec"] + 60,
-    scaledown_window=120,
-    max_containers=10,
-)
-def run(job: dict) -> dict:
-    return execute(
-        job,
-        template_id=TEMPLATE_ID,
-        parse=parse,
-        ensure_loaded=ensure_loaded,
-        work=work,
-        outputs_root=OUTPUTS_ROOT,
-        commit=outputs_volume.commit,
-    )
+# ---------------------------------------------------------------- Runpod worker
+handler = make_handler(TEMPLATE_ID, parse=parse, ensure_loaded=ensure_loaded, work=work)
 
-
-@app.local_entrypoint()
-def main(fixture: str = "tests/fixtures/batch_small.jsonl", timeout_sec: int = 120):
-    from pathlib import Path
-
-    job = {
-        "job_id": "0x" + "00" * 31 + "01",
-        "template_version": spec.version_tag(TEMPLATE_ID),
-        "model": TPL["models"][0]["id"],
-        "params": {"max_tokens": 64, "temperature": 0.2},
-        "input_bytes": Path(fixture).read_bytes(),
-        "input_volume_path": None,
-        "timeout_sec": timeout_sec,
-    }
-    result = run.remote(job)
-    result.pop("output_inline", None)
-    print(json.dumps(result, indent=2))
+if __name__ == "__main__":
+    serve(handler)

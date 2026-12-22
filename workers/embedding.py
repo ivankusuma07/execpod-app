@@ -1,8 +1,8 @@
-"""embedding@1.0.0 — sentence-transformers on L4, {"texts": [...]} → JSON vectors or .npy.
+"""embedding@1.0.0 — sentence-transformers on a 24 GB GPU, {"texts": [...]} → JSON vectors or .npy.
 
-Deploy:   modal deploy workers/embedding.py
-Weights:  modal run workers/weights.py
-Smoke:    modal run workers/embedding.py --fixture tests/fixtures/embedding_small.json
+Image:    docker build -f workers/docker/embedding.Dockerfile .   (from the repo root)
+Endpoint: Runpod Serverless queue endpoint, model cache = the template's pinned model
+Local:    python embedding.py --test_input '{"input": {...}}'  (runpod SDK test mode, needs a GPU)
 """
 
 from __future__ import annotations
@@ -12,31 +12,15 @@ import json
 import time
 from typing import Any
 
-import modal
-
 from common import spec
 from common.inputs import parse_embedding
 from common.metering import Meter
-from common.modal_base import (
-    OUTPUTS_ROOT,
-    WEIGHTS_ROOT,
-    finish_image,
-    outputs_volume,
-    weights_volume,
-)
 from common.result import WorkOutput
-from common.runner import execute
+from common.runpod_base import make_handler, model_path, serve
 
 TEMPLATE_ID = "embedding"
 TPL = spec.template(TEMPLATE_ID)
 BATCH_SIZE = 128
-
-app = modal.App(TPL["modal_app"])
-image = finish_image(
-    modal.Image.debian_slim(python_version="3.12").uv_pip_install(
-        "torch==2.16.0", "sentence-transformers==6.3.0", "transformers==5.27.1", "numpy==2.5.5"
-    )
-)
 
 
 # ---------------------------------------------------------------- engine-agnostic logic (unit tested)
@@ -90,7 +74,7 @@ def ensure_loaded(model_id: str, revision: str) -> Any:
         from sentence_transformers import SentenceTransformer
 
         model = SentenceTransformer(
-            spec.weights_dir(model_id, revision, WEIGHTS_ROOT),
+            model_path(model_id, revision),
             device="cuda",
             trust_remote_code=False,
             local_files_only=True,
@@ -131,41 +115,8 @@ def work(model: Any, texts: list[str], params: dict[str, Any], meter: Meter) -> 
     )
 
 
-# ---------------------------------------------------------------- Modal functions
-@app.function(
-    image=image,
-    gpu=TPL["gpu_type"],
-    volumes={WEIGHTS_ROOT: weights_volume, OUTPUTS_ROOT: outputs_volume},
-    block_network=True,
-    timeout=TPL["hard_cap_sec"] + 60,
-    scaledown_window=120,
-    max_containers=10,
-)
-def run(job: dict) -> dict:
-    return execute(
-        job,
-        template_id=TEMPLATE_ID,
-        parse=parse,
-        ensure_loaded=ensure_loaded,
-        work=work,
-        outputs_root=OUTPUTS_ROOT,
-        commit=outputs_volume.commit,
-    )
+# ---------------------------------------------------------------- Runpod worker
+handler = make_handler(TEMPLATE_ID, parse=parse, ensure_loaded=ensure_loaded, work=work)
 
-
-@app.local_entrypoint()
-def main(fixture: str = "tests/fixtures/embedding_small.json", output_format: str = "json"):
-    from pathlib import Path
-
-    job = {
-        "job_id": "0x" + "00" * 31 + "02",
-        "template_version": spec.version_tag(TEMPLATE_ID),
-        "model": TPL["models"][0]["id"],
-        "params": {"normalize": True, "output_format": output_format},
-        "input_bytes": Path(fixture).read_bytes(),
-        "input_volume_path": None,
-        "timeout_sec": 120,
-    }
-    result = run.remote(job)
-    result.pop("output_inline", None)
-    print(json.dumps(result, indent=2))
+if __name__ == "__main__":
+    serve(handler)

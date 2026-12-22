@@ -13,10 +13,11 @@ export const configSchema = z
     RPC_URL: z.url(),
     DATABASE_URL: z.string(),
     REDIS_URL: z.string(),
-    // Modal
-    MODAL_TOKEN_ID: z.string().optional(),
-    MODAL_TOKEN_SECRET: z.string().optional(),
-    MODAL_ENVIRONMENT: z.string().default("main"),
+    // GPU workers: Runpod Serverless queue endpoints, one per template
+    RUNPOD_API_KEY: z.string().optional(),
+    RUNPOD_ENDPOINT_BATCH_INFERENCE: z.string().optional(),
+    RUNPOD_ENDPOINT_EMBEDDING: z.string().optional(),
+    RUNPOD_ENDPOINT_LIGHT_FINETUNE: z.string().optional(),
     // Object storage (S3 API)
     S3_ENDPOINT: z.string(),
     S3_PUBLIC_ENDPOINT: z.string().optional(),

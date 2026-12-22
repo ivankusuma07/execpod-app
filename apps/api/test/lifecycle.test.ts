@@ -1,3 +1,4 @@
+import { base64ToBytes } from "../src/services/bytes.js";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { Hex } from "viem";
 import { hashBytes } from "@execpod/shared";
@@ -28,29 +29,33 @@ describe("charge policy (Section 6.3)", () => {
       "settled",
       "receipt_recorded",
     ]);
-    // ceil(12400 ms × 227 / 1000) = 2815 base units
-    expect(job.costBase).toBe(2815n);
+    // ceil(12400 ms × 230 / 1000) = 2852 base units
+    expect(job.costBase).toBe(2852n);
     expect(h.facilitator.settles).toHaveLength(1);
-    expect(h.facilitator.settles[0]!.amount).toBe("2815");
+    expect(h.facilitator.settles[0]!.amount).toBe("2852");
     expect(BigInt(h.facilitator.settles[0]!.amount) <= job.maxUsdgBase).toBe(true);
     expect(job.paymentTx).toBe(TX);
     expect(job.paymentPayload).toBeNull(); // signature dropped once settled
     expect(h.relayer.records[0]).toMatchObject({
       jobId: id,
       status: 1,
-      costUsdg: 2815n,
+      costUsdg: 2852n,
       durationMs: 12_400,
       paymentTx: TX,
     });
     expect(h.storage.objects.has(`outputs/${id}/output.jsonl`)).toBe(true);
-    // the worker got the exact input bytes and the effective timeout
+    // the worker got the exact input bytes (inline base64), an upload URL and the effective timeout
     const spawned = h.workers.spawned[0]!;
     expect(spawned).toMatchObject({
       job_id: id,
       timeout_sec: 120,
       template_version: "batch-inference@1.0.0",
     });
-    expect(hashBytes(spawned.input_bytes as Uint8Array)).toBe(job.inputHash);
+    expect(hashBytes(base64ToBytes(spawned.input_b64 as string))).toBe(job.inputHash);
+    expect(spawned.input_url).toBeNull();
+    expect(spawned.output_put_url).toBe(
+      `http://storage.test/upload/${encodeURIComponent(`outputs/${id}/worker-upload`)}`,
+    );
   });
 
   it("timeout: charges the metered time up to the cap and records status Timeout", async () => {
@@ -62,7 +67,7 @@ describe("charge policy (Section 6.3)", () => {
     const { job } = await run(h);
     expect(job.state).toBe("receipt_recorded");
     expect(job.exitStatus).toBe("timeout");
-    expect(job.costBase).toBe(26_105n); // 115 s × 227
+    expect(job.costBase).toBe(26_450n); // 115 s × 230
     expect(h.relayer.records[0]!.status).toBe(2);
   });
 
@@ -96,11 +101,11 @@ describe("charge policy (Section 6.3)", () => {
     expect(h.relayer.record).not.toHaveBeenCalled();
   });
 
-  it("Modal error / preemption: $0", async () => {
+  it("worker error / preemption: $0", async () => {
     const h = harness();
-    h.workers.respond(() => ({ kind: "error", error: "FunctionTimeoutError", retryable: false }));
+    h.workers.respond(() => ({ kind: "error", error: "TIMED_OUT", retryable: false }));
     const { job } = await run(h);
-    expect(job).toMatchObject({ state: "not_charged", errorCode: "MODAL_FunctionTimeoutError" });
+    expect(job).toMatchObject({ state: "not_charged", errorCode: "WORKER_TIMED_OUT" });
     expect(h.facilitator.settle).not.toHaveBeenCalled();
   });
 
@@ -124,7 +129,7 @@ describe("charge policy (Section 6.3)", () => {
   it("spawn failure: $0", async () => {
     const h = harness();
     h.workers.spawn = async () => {
-      throw new Error("modal down");
+      throw new Error("runpod down");
     };
     const { job } = await run(h);
     expect(job).toMatchObject({ state: "not_charged", errorCode: "SPAWN_FAILED" });
@@ -159,26 +164,28 @@ describe("charge policy (Section 6.3)", () => {
     expect(h.facilitator.settle).not.toHaveBeenCalled();
   });
 
-  it("copies large outputs from the worker volume and cleans it up", async () => {
+  it("copies large outputs the worker uploaded and deletes the upload", async () => {
     const h = harness();
     const big = new Uint8Array(5 * 1024 * 1024).fill(7);
-    h.workers.readOutput = async () => big;
-    h.workers.respond((j) => ({
-      kind: "done",
-      result: okResult(j, {
-        output_inline: null,
-        output_encoding: null,
-        output_volume_path: `/outputs/${j.job_id}/embeddings.npy`,
-        output_filename: "embeddings.npy",
-        output_content_type: "application/octet-stream",
-        output_hash: hashBytes(big),
-        output_bytes: big.length,
-      }),
-    }));
+    h.workers.respond((j) => {
+      h.storage.objects.set(`outputs/${j.job_id}/worker-upload`, big); // the worker PUT it
+      return {
+        kind: "done",
+        result: okResult(j, {
+          output_inline: null,
+          output_encoding: null,
+          output_uploaded: true,
+          output_filename: "embeddings.npy",
+          output_content_type: "application/octet-stream",
+          output_hash: hashBytes(big),
+          output_bytes: big.length,
+        }),
+      };
+    });
     const { id, job } = await run(h);
     expect(job.state).toBe("receipt_recorded");
     expect(h.storage.objects.get(`outputs/${id}/embeddings.npy`)?.length).toBe(big.length);
-    expect(h.workers.deleteOutput).toHaveBeenCalledWith(id);
+    expect(h.storage.objects.has(`outputs/${id}/worker-upload`)).toBe(false);
   });
 });
 

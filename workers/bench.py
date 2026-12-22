@@ -1,19 +1,26 @@
-"""Benchmark deployed workers and fit the Section 7.3 quote coefficients.
+"""Benchmark the deployed Runpod endpoints and fit the Section 7.3 quote coefficients.
 
     uv run python bench.py --template embedding            # run + print
     uv run python bench.py --all --write                   # update templates.json + benchmarks.md
 
-For each template it runs one cold call (container scaled to zero first is not guaranteed by Modal,
-so the first call's load_ms is taken as the cold-load sample) and several warm calls at increasing
-sizes, then fits run_ms = per_item_ms × items + per_token_ms × tokens by least squares.
-Requires a Modal token (`modal setup`) and the apps deployed in the current Modal environment.
+Needs RUNPOD_API_KEY and RUNPOD_ENDPOINT_<TEMPLATE> (e.g. RUNPOD_ENDPOINT_BATCH_INFERENCE) in the
+environment. Outputs above the worker's inline limit (light-finetune adapters) need --put-url, a
+pre-signed PUT URL the worker may overwrite; templates that need it are skipped without one.
+
+For each template it runs one call per size, in order; the first call's load_ms is taken as the
+cold-load sample (a cold worker is not guaranteed, so check the endpoint has scaled to zero first),
+then fits run_ms = per_item_ms × items + per_token_ms × tokens by least squares.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import os
 import secrets
+import time
+import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -22,7 +29,10 @@ import numpy as np
 from common import spec
 
 HERE = Path(__file__).parent
-SIZES = {"batch-inference": [8, 32, 128], "embedding": [64, 512, 4096], "light-finetune": [32, 128, 512]}
+# Embedding sizes keep the .npy output under the 1 MiB inline limit (192 × 1024 float32 = 768 KiB).
+SIZES = {"batch-inference": [8, 32, 128], "embedding": [32, 96, 192], "light-finetune": [32, 128, 512]}
+NEEDS_UPLOAD = {"light-finetune"}
+API = "https://api.runpod.ai/v2"
 WORDS = "the quick brown fox jumps over a lazy dog while GPUs meter every second of work".split()
 
 
@@ -42,16 +52,52 @@ def make_input(template_id: str, n: int) -> tuple[bytes, int]:
 
 
 def params(template_id: str) -> dict:
-    return {"batch-inference": {"max_tokens": 64}, "embedding": {}, "light-finetune": {"epochs": 1}}[
-        template_id
-    ]
+    return {
+        "batch-inference": {"max_tokens": 64},
+        "embedding": {"output_format": "npy"},
+        "light-finetune": {"epochs": 1},
+    }[template_id]
 
 
-def bench(template_id: str) -> dict:
-    import modal
+def _call(method: str, url: str, body: dict | None = None) -> dict:
+    req = urllib.request.Request(  # noqa: S310 - fixed https API base
+        url,
+        data=json.dumps(body).encode() if body is not None else None,
+        method=method,
+        headers={
+            "Authorization": f"Bearer {os.environ['RUNPOD_API_KEY']}",
+            "Content-Type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310
+        return json.loads(r.read())
 
+
+def run_job(endpoint_id: str, job: dict, timeout_sec: int) -> dict:
+    """Submit with /run and poll /status until the job is terminal."""
+    policy = {"executionTimeout": timeout_sec * 1000}
+    sub = _call("POST", f"{API}/{endpoint_id}/run", {"input": job, "policy": policy})
+    deadline = time.monotonic() + timeout_sec + 900  # queue + cold start allowance
+    while time.monotonic() < deadline:
+        st = _call("GET", f"{API}/{endpoint_id}/status/{sub['id']}")
+        if st["status"] == "COMPLETED":
+            return st["output"]
+        if st["status"] in ("FAILED", "CANCELLED", "TIMED_OUT"):
+            raise RuntimeError(f"Runpod job {sub['id']} ended {st['status']}")
+        time.sleep(3)
+    raise RuntimeError(f"Runpod job {sub['id']} still running after the bench deadline")
+
+
+def endpoint_for(template_id: str) -> str:
+    key = "RUNPOD_ENDPOINT_" + template_id.upper().replace("-", "_")
+    if not os.environ.get(key):
+        raise SystemExit(f"set {key} to the template's endpoint id")
+    return os.environ[key]
+
+
+def bench(template_id: str, put_url: str | None) -> dict:
     tpl = spec.template(template_id)
-    fn = modal.Function.from_name(tpl["modal_app"], tpl["modal_function"])
+    endpoint_id = endpoint_for(template_id)
     samples = []
     for n in SIZES[template_id]:
         data, tokens = make_input(template_id, n)
@@ -60,11 +106,12 @@ def bench(template_id: str) -> dict:
             "template_version": spec.version_tag(template_id),
             "model": tpl["models"][0]["id"],
             "params": params(template_id),
-            "input_bytes": data,
-            "input_volume_path": None,
+            "input_b64": base64.b64encode(data).decode("ascii"),
+            "input_url": None,
+            "output_put_url": put_url or "https://invalid.example/no-upload",
             "timeout_sec": tpl["hard_cap_sec"],
         }
-        r = fn.remote(job)
+        r = run_job(endpoint_id, job, tpl["hard_cap_sec"] + 60)
         if r["exit_status"] != "completed":
             raise RuntimeError(f"{template_id} n={n}: {r['exit_status']} {r['error_code']}")
         samples.append(
@@ -121,11 +168,15 @@ def main() -> None:
     ap.add_argument(
         "--write", action="store_true", help="update templates.json quote coefficients + benchmarks.md"
     )
+    ap.add_argument("--put-url", help="pre-signed PUT URL for outputs above the inline limit")
     a = ap.parse_args()
     ids = list(SIZES) if a.all else [a.template]
     if not ids or ids == [None]:
         ap.error("pass --template or --all")
-    results = {tid: bench(tid) for tid in ids}
+    skipped = [t for t in ids if t in NEEDS_UPLOAD and not a.put_url]
+    for t in skipped:
+        print(f"skipping {t}: its output needs --put-url")
+    results = {tid: bench(tid, a.put_url) for tid in ids if tid not in skipped}
     print(
         json.dumps(
             {k: {kk: v for kk, v in r.items() if kk != "samples"} for k, r in results.items()}, indent=2

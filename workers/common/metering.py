@@ -25,7 +25,7 @@ class Meter:
         self._load_end: int | None = None
         self._t1: int | None = None
         self.finished_at: datetime | None = None
-        # Soft deadline lets the worker return a clean `timeout` before Modal's hard kill.
+        # Soft deadline lets the worker return a clean `timeout` before the endpoint's execution timeout kills it.
         self._deadline = self._t0 + max(1, timeout_sec - SOFT_TIMEOUT_MARGIN_SEC) * 1_000_000_000
 
     def mark_loaded(self) -> None:
