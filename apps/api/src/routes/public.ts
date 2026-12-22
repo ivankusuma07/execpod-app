@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { getAddress, type Hex } from "viem";
 import {
   blockscoutUrl,
+  buildOpenApiDocument,
   enabledModels,
   estimateDurationMs,
   ExecPodError,
@@ -45,6 +46,9 @@ const TEMPLATE_BY_HASH = new Map(
 export function publicRoutes(d: AppDeps) {
   const r = new Hono();
   const s = d.settings;
+
+  const openapi = buildOpenApiDocument(s.publicBaseUrl);
+  r.get("/openapi.json", (c) => c.json(openapi));
 
   r.get("/health", (c) => c.json({ ok: true, chain_id: s.chainId, jobs_enabled: s.jobsEnabled }));
 
@@ -153,6 +157,11 @@ export function publicRoutes(d: AppDeps) {
     if (!q.success) throw new ExecPodError("INVALID_REQUEST", "Invalid query.");
     const conds: SQL[] = [eq(receiptsIndex.chainId, s.chainId)];
     if (q.data.requester) conds.push(eq(receiptsIndex.requester, q.data.requester.toLowerCase() as Hex));
+    if (q.data.status) conds.push(eq(receiptsIndex.status, q.data.status === "timeout" ? 2 : 1));
+    if (q.data.tx) {
+      const tx = q.data.tx.toLowerCase() as Hex;
+      conds.push(or(eq(receiptsIndex.paymentTx, tx), eq(receiptsIndex.txHash, tx))!);
+    }
     if (q.data.template_id) {
       const hashes = [...TEMPLATE_BY_HASH]
         .filter(([, v]) => v.template_id === q.data.template_id)

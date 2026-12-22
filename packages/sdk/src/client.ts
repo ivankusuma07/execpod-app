@@ -179,10 +179,22 @@ export class ExecPodClient {
     return statsResponseSchema.parse(await this.json("GET", "/v1/stats"));
   }
 
-  async listReceipts(q: { templateId?: string; requester?: Address; cursor?: string; limit?: number } = {}) {
+  async listReceipts(
+    q: {
+      templateId?: string;
+      requester?: Address;
+      status?: "completed" | "timeout";
+      /** Payment tx or receipt tx hash. */
+      tx?: string;
+      cursor?: string;
+      limit?: number;
+    } = {},
+  ) {
     const p = new URLSearchParams();
     if (q.templateId) p.set("template_id", q.templateId);
     if (q.requester) p.set("requester", q.requester);
+    if (q.status) p.set("status", q.status);
+    if (q.tx) p.set("tx", q.tx);
     if (q.cursor) p.set("cursor", q.cursor);
     if (q.limit) p.set("limit", String(q.limit));
     const qs = p.toString();

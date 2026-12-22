@@ -10,3 +10,4 @@ export * from "./schemas/common.js";
 export * from "./schemas/errors.js";
 export * from "./schemas/worker.js";
 export * from "./schemas/api.js";
+export * from "./openapi.js";

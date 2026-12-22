@@ -163,6 +163,9 @@ export const receiptItemSchema = z.object({
 export const receiptsQuerySchema = z.object({
   template_id: z.string().optional(),
   requester: addressSchema.optional(),
+  status: z.enum(["completed", "timeout"]).optional(),
+  /** Matches either the USDG payment tx or the receipt (recordReceipt) tx. */
+  tx: bytes32Schema.optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });

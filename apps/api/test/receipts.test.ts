@@ -65,6 +65,34 @@ describe("receipts and stats (from indexed events)", () => {
     expect((await h.app.request("/v1/receipts?limit=500")).status).toBe(400);
   });
 
+  it("filters by status and by payment or receipt tx", async () => {
+    await seed(6);
+    const h = harness();
+    const timeouts = await readJson(h.app.request("/v1/receipts?status=timeout"));
+    expect(timeouts.receipts.map((r: { job_id: string }) => r.job_id)).toEqual([h32(5)]);
+    const done = await readJson(h.app.request("/v1/receipts?status=completed"));
+    expect(done.receipts).toHaveLength(5);
+    const byPayment = await readJson(h.app.request(`/v1/receipts?tx=${h32(4003)}`));
+    expect(byPayment.receipts.map((r: { job_id: string }) => r.job_id)).toEqual([h32(3)]);
+    const upper = `0x${h32(1004).slice(2).toUpperCase()}`;
+    const byReceiptTx = await readJson(h.app.request(`/v1/receipts?tx=${upper}`));
+    expect(byReceiptTx.receipts.map((r: { job_id: string }) => r.job_id)).toEqual([h32(4)]);
+    expect((await h.app.request("/v1/receipts?status=failed")).status).toBe(400);
+    expect((await h.app.request("/v1/receipts?tx=0x1234")).status).toBe(400);
+  });
+
+  it("serves the OpenAPI 3.1 document generated from the Zod schemas", async () => {
+    const h = harness();
+    const doc = await readJson(h.app.request("/v1/openapi.json"));
+    expect(doc.openapi).toBe("3.1.0");
+    expect(Object.keys(doc.paths)).toEqual(
+      expect.arrayContaining(["/v1/templates", "/v1/quote", "/v1/jobs", "/v1/jobs/{job_id}", "/v1/receipts"]),
+    );
+    const params = doc.paths["/v1/receipts"].get.parameters.map((p: { name: string }) => p.name);
+    expect(params).toEqual(expect.arrayContaining(["template_id", "requester", "status", "tx", "cursor"]));
+    expect(doc.paths["/v1/jobs"].post.responses).toHaveProperty("402");
+  });
+
   it("returns one receipt or 404", async () => {
     await seed(2);
     const h = harness();
