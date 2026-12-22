@@ -7,7 +7,9 @@ import {
   isJobSettled,
   PERMIT2_ADDRESS,
 } from "@execpod/sdk";
-import { mockUsdgAbi, parseUsdg, type JobResponse } from "@execpod/shared";
+import { mockUsdgAbi } from "@execpod/shared/abi.generated";
+import { parseUsdg } from "@execpod/shared/money";
+import { type JobResponse } from "@execpod/shared/schemas/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { erc20Abi, maxUint256, type Address, type Hex } from "viem";
 import { toAccount } from "viem/accounts";

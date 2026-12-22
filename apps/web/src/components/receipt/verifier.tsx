@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReceiptCheck, VerifyReceiptResult } from "@execpod/sdk";
-import { RECEIPT_STATUS, type JobResponse } from "@execpod/shared";
+import { RECEIPT_STATUS } from "@execpod/shared/abi";
+import { type JobResponse } from "@execpod/shared/schemas/api";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";

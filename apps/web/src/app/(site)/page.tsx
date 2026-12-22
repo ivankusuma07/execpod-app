@@ -1,4 +1,4 @@
-import { enabledModels, TEMPLATE_IDS, TEMPLATES } from "@execpod/shared";
+import { enabledModels, TEMPLATE_IDS, TEMPLATES } from "@execpod/shared/templates";
 import Image from "next/image";
 import { HeroPreview } from "@/components/landing/hero-preview";
 import { Telemetry } from "@/components/landing/telemetry";
@@ -147,7 +147,7 @@ export default function Landing() {
   return (
     <>
       {/* HERO IMAGE */}
-      <div className="relative -mb-10 h-[clamp(320px,44vw,620px)] w-full overflow-hidden">
+      <div className="relative -mb-10 h-[clamp(220px,44vw,620px)] w-full overflow-hidden">
         <Image
           src="/images/hero-monolith.webp"
           alt="White monolith with cut corners in a misty meadow"
@@ -195,7 +195,7 @@ export default function Landing() {
           </div>
         </div>
         <div className="min-w-0 flex-[1_1_520px]">
-          <HeroPreview />
+          <HeroPreview example={EXAMPLE} />
         </div>
       </section>
 

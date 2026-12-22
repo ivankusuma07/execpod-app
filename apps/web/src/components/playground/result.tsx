@@ -1,6 +1,6 @@
 "use client";
 
-import type { JobResponse } from "@execpod/shared";
+import type { JobResponse } from "@execpod/shared/schemas/api";
 import Link from "next/link";
 import { explorerUrl } from "@/lib/env";
 import { formatInt } from "@/lib/format";

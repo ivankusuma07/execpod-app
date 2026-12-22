@@ -1,4 +1,5 @@
-import { ADDRESSES, getChain, isSupportedChainId, type SupportedChainId } from "@execpod/shared";
+import { ADDRESSES } from "@execpod/shared/addresses";
+import { getChain, isSupportedChainId, type SupportedChainId } from "@execpod/shared/chains";
 import type { Address } from "viem";
 
 /**

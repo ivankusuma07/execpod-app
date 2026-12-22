@@ -1,11 +1,7 @@
-import {
-  enabledModels,
-  formatUsdg,
-  pricePerSecBase,
-  receiptRegistryAbi,
-  TEMPLATE_IDS,
-  TEMPLATES,
-} from "@execpod/shared";
+import { enabledModels, TEMPLATE_IDS, TEMPLATES } from "@execpod/shared/templates";
+import { formatUsdg } from "@execpod/shared/money";
+import { pricePerSecBase } from "@execpod/shared/pricing";
+import { receiptRegistryAbi } from "@execpod/shared/abi.generated";
 import { PERMIT2_ADDRESS } from "@execpod/sdk";
 import type { ReactNode } from "react";
 import { env, explorerUrl } from "@/lib/env";

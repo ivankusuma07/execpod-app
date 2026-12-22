@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { prefetchFor } from "@/lib/prefetch";
 import { usePathname } from "next/navigation";
 
 export const NAV = [
@@ -26,6 +27,7 @@ export function NavLinks() {
           <Link
             key={n.href}
             href={n.href}
+            prefetch={prefetchFor(n.href)}
             aria-current={on ? "page" : undefined}
             className={`pb-1 ${on ? "font-medium text-ink shadow-[inset_0_-2px_0_#22C55E]" : "text-muted"}`}
           >
@@ -63,6 +65,7 @@ export function MobileNav() {
           <Link
             key={n.href}
             href={n.href}
+            prefetch={prefetchFor(n.href)}
             aria-current={isActive(path, n.href) ? "page" : undefined}
             className="rounded-md px-3 py-2.5 text-[15px] text-ink hover:bg-wash"
           >

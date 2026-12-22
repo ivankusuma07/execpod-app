@@ -1,10 +1,10 @@
+import { apiErrorSchema } from "@execpod/shared/schemas/errors";
 import {
-  apiErrorSchema,
   receiptItemSchema,
   receiptsResponseSchema,
   statsResponseSchema,
   templatesResponseSchema,
-} from "@execpod/shared";
+} from "@execpod/shared/schemas/api";
 import type { z } from "zod";
 import { env } from "./env";
 

@@ -1,4 +1,4 @@
-import type { TemplateId } from "@execpod/shared";
+import type { TemplateId } from "@execpod/shared/templates";
 
 export interface InputCheck {
   bytes: number;

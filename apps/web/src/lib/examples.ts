@@ -1,14 +1,11 @@
 import {
   effectiveTimeoutSec,
-  enabledModels,
   estimateDurationMs,
-  formatUsdg,
   meteredCostBase,
-  parseUsdg,
   pricePerSecBase,
-  TEMPLATES,
-  templateVersionTag,
-} from "@execpod/shared";
+} from "@execpod/shared/pricing";
+import { enabledModels, TEMPLATES, templateVersionTag } from "@execpod/shared/templates";
+import { formatUsdg, parseUsdg } from "@execpod/shared/money";
 
 /**
  * Illustrative numbers for the landing page, computed with the real pricing code and template
@@ -53,3 +50,4 @@ export const EXAMPLE = {
     ),
   },
 } as const;
+export type Example = typeof EXAMPLE;

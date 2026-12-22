@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { prefetchFor } from "@/lib/prefetch";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
 const BASE =
@@ -34,7 +35,7 @@ export function LinkButton({
       </a>
     );
   return (
-    <Link href={href} className={cls} {...rest}>
+    <Link href={href} prefetch={prefetchFor(href)} className={cls} {...rest}>
       {children}
     </Link>
   );

@@ -1,4 +1,4 @@
-import { buildOpenApiDocument, type OpenApiOperation } from "@execpod/shared";
+import { buildOpenApiDocument, type OpenApiOperation } from "@execpod/shared/openapi";
 import { env } from "@/lib/env";
 import { Pill } from "../ui/pill";
 

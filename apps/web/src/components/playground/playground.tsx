@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  enabledModels,
-  formatUsdg,
-  isUsdgString,
-  parseUsdg,
-  pricePerSecBase,
-  quoteResponseSchema,
-  TEMPLATE_IDS,
-  TEMPLATES,
-  type TemplateId,
-} from "@execpod/shared";
+import { enabledModels, TEMPLATE_IDS, TEMPLATES, type TemplateId } from "@execpod/shared/templates";
+import { formatUsdg, isUsdgString, parseUsdg } from "@execpod/shared/money";
+import { pricePerSecBase } from "@execpod/shared/pricing";
+import { quoteResponseSchema } from "@execpod/shared/schemas/api";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";

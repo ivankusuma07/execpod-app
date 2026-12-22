@@ -1,6 +1,6 @@
 "use client";
 
-import { formatUsdg } from "@execpod/shared";
+import { formatUsdg } from "@execpod/shared/money";
 import { useEffect, useState } from "react";
 import { env } from "@/lib/env";
 import { formatInt } from "@/lib/format";

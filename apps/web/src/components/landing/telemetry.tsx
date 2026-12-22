@@ -1,14 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { getStats } from "@/lib/api";
+import { fetchStats } from "@/lib/stats";
 import { env } from "@/lib/env";
 import { formatInt, formatSeconds } from "@/lib/format";
 import { Dot } from "../ui/pill";
 
 /** Section 13.6: bound to GET /v1/stats; renders — until real data arrives, never a made-up number. */
 export function Telemetry() {
-  const q = useQuery({ queryKey: ["stats"], queryFn: getStats, refetchInterval: 30_000, retry: 0 });
+  const q = useQuery({
+    queryKey: ["stats"],
+    queryFn: ({ signal }) => fetchStats(signal),
+    refetchInterval: 30_000,
+    retry: 0,
+  });
   const s = q.data;
   const status = q.isError
     ? { tone: "amber" as const, text: "API unreachable · showing —" }

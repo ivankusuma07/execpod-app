@@ -1,4 +1,5 @@
-import { hashBytes, jobResponseSchema, type JobResponse } from "@execpod/shared";
+import { hashBytes } from "@execpod/shared/ids";
+import { jobResponseSchema, type JobResponse } from "@execpod/shared/schemas/api";
 import { apiJson } from "./api";
 
 export type OutputAuth = { accessToken: string } | { signature: string; timestamp: number };

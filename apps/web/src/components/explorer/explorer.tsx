@@ -1,6 +1,6 @@
 "use client";
 
-import { TEMPLATE_IDS } from "@execpod/shared";
+import { TEMPLATE_IDS } from "@execpod/shared/templates";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EXAMPLE as E } from "@/lib/examples";
+import type { Example } from "@/lib/examples";
 import { env } from "@/lib/env";
 import { formatInt } from "@/lib/format";
 import { Frame } from "../ui/frame";
@@ -17,7 +17,8 @@ type Tab = (typeof TABS)[number]["id"];
 const S = ({ children }: { children: React.ReactNode }) => <span className="text-green-ink">{children}</span>;
 const K = ({ children }: { children: React.ReactNode }) => <span className="text-muted">{children}</span>;
 
-export function HeroPreview() {
+/** EXAMPLE is computed on the server and passed in, so the pricing code (and Zod) stay out of the client bundle. */
+export function HeroPreview({ example: E }: { example: Example }) {
   const [tab, setTab] = useState<Tab>("job");
   return (
     <Frame>
