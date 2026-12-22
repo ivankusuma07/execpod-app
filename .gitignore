@@ -21,3 +21,6 @@ contracts/broadcast/*/31337/
 .DS_Store
 Thumbs.db
 .local-stack.json
+
+.vercel
+.env*
