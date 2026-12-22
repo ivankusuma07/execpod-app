@@ -15,10 +15,12 @@ import light_finetune
 
 app = modal.App("execpod-image-check")
 
-# The check functions import the template modules, so mount them into each image.
-bi_image = batch_inference.image.add_local_python_source("batch_inference")
-emb_image = embedding.image.add_local_python_source("embedding")
-ft_image = light_finetune.image.add_local_python_source("light_finetune")
+# The container re-imports this file, which imports all three template modules (they only import
+# lightweight code at module level), so every check image needs all three.
+_TEMPLATES = ("batch_inference", "embedding", "light_finetune")
+bi_image = batch_inference.image.add_local_python_source(*_TEMPLATES)
+emb_image = embedding.image.add_local_python_source(*_TEMPLATES)
+ft_image = light_finetune.image.add_local_python_source(*_TEMPLATES)
 
 
 @app.function(image=bi_image, cpu=2, memory=8192, timeout=900, block_network=True)
@@ -28,7 +30,7 @@ def check_batch_inference() -> dict:
 
     import common.runner  # noqa: F401
 
-    return {"vllm": vllm.__version__}
+    return {"vllm": str(vllm.__version__)}
 
 
 @app.function(image=emb_image, cpu=2, memory=4096, timeout=900, block_network=True)
@@ -39,13 +41,14 @@ def check_embedding() -> dict:
     import transformers
 
     return {
-        "torch": torch.__version__,
-        "sentence_transformers": sentence_transformers.__version__,
-        "transformers": transformers.__version__,
-        "numpy": numpy.__version__,
+        "torch": str(torch.__version__),
+        "sentence_transformers": str(sentence_transformers.__version__),
+        "transformers": str(transformers.__version__),
+        "numpy": str(numpy.__version__),
     }
 
 
+# Checks return plain str: torch.__version__ is a torch type that needs torch locally to unpickle.
 @app.function(image=ft_image, cpu=2, memory=4096, timeout=900, block_network=True)
 def check_light_finetune() -> dict:
     import peft
@@ -53,7 +56,11 @@ def check_light_finetune() -> dict:
     import transformers
     from peft import LoraConfig, get_peft_model  # noqa: F401
 
-    return {"torch": torch.__version__, "transformers": transformers.__version__, "peft": peft.__version__}
+    return {
+        "torch": str(torch.__version__),
+        "transformers": str(transformers.__version__),
+        "peft": str(peft.__version__),
+    }
 
 
 @app.local_entrypoint()
