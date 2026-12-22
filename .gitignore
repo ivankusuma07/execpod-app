@@ -20,3 +20,4 @@ contracts/broadcast/*/31337/
 # os
 .DS_Store
 Thumbs.db
+.local-stack.json
