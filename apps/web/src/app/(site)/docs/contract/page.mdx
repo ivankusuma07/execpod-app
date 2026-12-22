@@ -1,0 +1,29 @@
+import { AbiSummary, ContractAddresses, Unaudited } from "@/components/docs/data";
+
+export const metadata = {
+  title: "Contract",
+  description: "ExecPodReceiptRegistry: addresses, ABI and access control. Unaudited.",
+};
+
+# Contract
+
+<Unaudited />
+
+## Addresses
+
+<ContractAddresses />
+
+## Design
+
+- **Zero custody.** No `payable` functions, no token transfers, no `receive` or `fallback`. Sending it ETH reverts.
+- **Write-once.** Receipts cannot be updated or deleted. A second write for the same job reverts with `DuplicateJob`.
+- **Access control.** An `Ownable2Step` owner can add or remove relayers and pause recording. Only relayers can call `recordReceipt`.
+- **Validation.** `requester`, `templateId` and `durationMs` must be non-zero and `status` must not be `None`. The contract sets `recordedAt` to the block timestamp and ignores the caller's value.
+
+## ABI
+
+<AbiSummary />
+
+## Source
+
+`contracts/src/ExecPodReceiptRegistry.sol` in the ExecPod repository, with Foundry tests, fuzzing, an invariant test and a gas snapshot.

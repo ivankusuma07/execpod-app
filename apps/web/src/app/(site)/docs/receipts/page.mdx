@@ -1,0 +1,53 @@
+export const metadata = {
+  title: "Receipts & verification",
+  description: "What an ExecPod receipt records and how to check it yourself.",
+};
+
+# Receipts & verification
+
+Every charged job (`completed` or `timeout`) gets a write-once receipt in `ExecPodReceiptRegistry`. Failed jobs settle at $0 and get no receipt.
+
+> A receipt proves what was recorded and paid. It does not prove the GPU work itself, which runs on managed Modal infrastructure. ExecPod contracts are unaudited.
+
+## What is recorded
+
+| Field        | Meaning                                    |
+| ------------ | ------------------------------------------ |
+| `requester`  | the wallet that signed the payment         |
+| `status`     | `1` completed, `2` timeout                 |
+| `templateId` | `keccak256("batch-inference@1.0.0")`, etc. |
+| `inputHash`  | `keccak256` of the raw input bytes         |
+| `outputHash` | `keccak256` of the output artifact bytes   |
+| `paymentTx`  | the USDG settlement transaction            |
+| `durationMs` | billed GPU time                            |
+| `costUsdg`   | charged amount, 6-decimal base units       |
+| `gpuType`    | `bytes32("L4")` or `bytes32("A10G")`       |
+| `recordedAt` | block timestamp, set by the contract       |
+
+The job ID is `keccak256(chainId, requester, permit2Nonce)`. It is fixed by the payment you sign, so the ID in the `402` requirements is the ID on-chain.
+
+## Three checks
+
+The receipt page for any job (`/receipts/<job_id>`, linked from the [Receipt Explorer](/explorer)) runs these in your browser, against the chain RPC directly:
+
+1. **API record matches the on-chain struct.** Every field the API returns equals `receipts(jobId)` in the registry.
+2. **The payment moved exactly the cost.** `paymentTx` succeeded and contains a USDG `Transfer` from the requester for `costUsdg`, no more than the signed cap.
+3. **The output hash matches (optional).** Download the artifact and hash it with `keccak256`. Outputs are private, so this needs the requester's signature or the session that ran the job.
+
+## From code
+
+```ts
+const result = await ep.verifyReceipt(jobId, { accessToken });
+result.verified; // true only if every check passed
+result.checks; // [{ name, ok, api, chain, note? }, …]
+```
+
+From an agent, the MCP tool `verify_receipt` returns the same comparison.
+
+## By hand
+
+Read `receipts(bytes32)` on the registry from any Blockscout contract page or with `cast`:
+
+```bash
+cast call <REGISTRY> "receipts(bytes32)" <JOB_ID> --rpc-url https://rpc.testnet.chain.robinhood.com
+```

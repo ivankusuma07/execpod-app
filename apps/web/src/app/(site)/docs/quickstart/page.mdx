@@ -1,0 +1,70 @@
+export const metadata = {
+  title: "Quickstart (MCP)",
+  description: "Give an agent GPU jobs with the ExecPod MCP server.",
+};
+
+# Quickstart (MCP)
+
+`execpod-mcp` is a stdio MCP server. Without a key it is read-only: it lists templates, quotes jobs, fetches results and verifies receipts. With a key it can also run paid jobs, within the spending caps below.
+
+> The npm package is not published yet. Until it is, build it from the repository: `pnpm install && pnpm --filter execpod-mcp build`, then use `node packages/mcp/dist/index.js` wherever `npx -y execpod-mcp` appears below.
+
+## Claude Code
+
+```bash
+claude mcp add execpod \
+  -e EXECPOD_API_BASE_URL=https://api.example \
+  -e EXECPOD_CHAIN_ID=46630 \
+  -- npx -y execpod-mcp
+```
+
+To allow paid jobs, add `-e EXECPOD_PRIVATE_KEY=0x…`. Use a dedicated wallet that holds only what the agent may spend.
+
+## Cursor (`mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "execpod": {
+      "command": "npx",
+      "args": ["-y", "execpod-mcp"],
+      "env": {
+        "EXECPOD_API_BASE_URL": "https://api.example",
+        "EXECPOD_CHAIN_ID": "46630"
+      }
+    }
+  }
+}
+```
+
+## Environment
+
+| Variable               | Default       | Meaning                                         |
+| ---------------------- | ------------- | ----------------------------------------------- |
+| `EXECPOD_API_BASE_URL` | required      | ExecPod API URL                                 |
+| `EXECPOD_CHAIN_ID`     | `46630`       | `46630` Robinhood Chain Testnet, `4663` mainnet |
+| `EXECPOD_RPC_URL`      | chain default | RPC used for receipt verification and approvals |
+| `EXECPOD_PRIVATE_KEY`  | unset         | Unset = read-only; `run_job` is not registered  |
+| `MAX_JOB_USDG`         | `0.50`        | `run_job` refuses a larger `max_usdg`           |
+| `DAILY_CAP_USDG`       | `5.00`        | Rolling 24 h cap on signed ceilings             |
+| `EXECPOD_HOME`         | `~/.execpod`  | Where the spend ledger `spend.json` lives       |
+
+## Tools
+
+| Tool             | Wallet                      | Returns                                            |
+| ---------------- | --------------------------- | -------------------------------------------------- |
+| `list_templates` | no                          | templates, prices, caps                            |
+| `quote_job`      | no                          | estimate and worst case                            |
+| `run_job`        | yes                         | `job_id`, status, and the result if `wait: true`   |
+| `get_job_result` | no (yes for private output) | status, cost, output or the path it was saved to   |
+| `verify_receipt` | no                          | on-chain vs API comparison, `verified: true/false` |
+
+## Guardrails
+
+- `run_job` counts the **ceiling** against `DAILY_CAP_USDG` when it signs, and corrects the ledger down to the actual cost after settlement.
+- The server never logs the private key, signatures or full inputs.
+- `input_path` only reads files under the server's working directory. `save_to` only writes there too.
+
+## One-time approval
+
+The first paid job needs a USDG approval to Permit2. That one transaction costs a little ETH for gas; job payments themselves are settled by the ExecPod facilitator. On testnet, get ETH from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com) and test USDG from the Playground's faucet button.

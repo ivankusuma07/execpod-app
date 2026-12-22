@@ -1,0 +1,31 @@
+import { LimitsTable } from "@/components/docs/data";
+
+export const metadata = {
+  title: "Limits",
+  description: "ExecPod template caps, parameters and rate limits.",
+};
+
+# Limits
+
+Every limit is checked before a payment is requested, so a rejected request is never charged. The tables come from `templates.json`, the file both the API and the workers read.
+
+## Templates
+
+<LimitsTable />
+
+## Inputs
+
+- Inputs up to 256 KB can be sent inline. Larger inputs go through `POST /v1/uploads` (a pre-signed PUT URL) up to the template's maximum.
+- `batch-inference` and `light-finetune` take JSONL, one object per line. `embedding` takes `{"texts": [...]}`.
+
+## Rate limits
+
+| Scope           | Limit                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------- |
+| Free endpoints  | 60 requests/min per IP                                                                 |
+| `POST /v1/jobs` | 30/min per IP, 10/min per wallet                                                       |
+| Concurrent jobs | 3 per wallet; a per-template ceiling returns `503 CAPACITY_UNAVAILABLE` before payment |
+
+## Outputs
+
+Outputs are private to the requester and kept for 7 days. Download links are pre-signed and valid for 24 hours.

@@ -1,0 +1,71 @@
+export const metadata = {
+  title: "TypeScript SDK",
+  description: "Run and verify ExecPod jobs from TypeScript with @execpod/sdk.",
+};
+
+# TypeScript SDK
+
+`@execpod/sdk` wraps the REST API, the x402 `upto` signing and receipt verification. It runs in Node and in browsers (the Playground uses it). It depends on `viem`.
+
+> Not published to npm yet. Inside the repository it is the workspace package `@execpod/sdk`.
+
+## Create a client
+
+```ts
+import { privateKeyToAccount } from "viem/accounts";
+import { ExecPodClient } from "@execpod/sdk";
+
+const ep = new ExecPodClient({
+  apiBaseUrl: "https://api.example",
+  chainId: 46630, // or 4663 for mainnet
+  account: privateKeyToAccount(process.env.EXECPOD_PRIVATE_KEY as `0x${string}`), // optional
+});
+```
+
+Without `account` the client is read-only: templates, quotes, receipts, stats and verification all work.
+
+## Run a job
+
+```ts
+import { readFileSync } from "node:fs";
+
+await ep.ensurePermit2Allowance(); // one-time USDG approval (gas)
+
+const created = await ep.run({
+  templateId: "batch-inference",
+  model: "Qwen/Qwen2.5-7B-Instruct",
+  params: { max_tokens: 256 },
+  input: readFileSync("./prompts.jsonl"),
+  maxUsdg: "0.50",
+  maxSeconds: 120,
+});
+
+const job = await ep.waitForJob(created.job_id, { accessToken: created.access_token });
+const output = await ep.getOutput(job); // Uint8Array, or null if unavailable
+console.log(job.cost_usdg, "of", job.max_usdg);
+```
+
+`run` handles the `402` round trip. Before it signs anything it checks that the requirements match what you asked for: the `upto` scheme, the expected network and USDG asset, and an amount no higher than `maxUsdg`. Otherwise it throws `ExecPodSafetyError`.
+
+## Methods
+
+| Method                                   | Wallet | Notes                                                 |
+| ---------------------------------------- | ------ | ----------------------------------------------------- |
+| `listTemplates()`                        | no     | cached; `{ refresh: true }` to reload                 |
+| `quote(input)`                           | no     | estimate, worst case, effective timeout               |
+| `run(options)`                           | yes    | inputs over 256 KB are uploaded first                 |
+| `getJob(id, auth?)`                      | no     | outputs need `accessToken` or a requester signature   |
+| `waitForJob(id, opts)`                   | no     | polls until settled                                   |
+| `getOutput(job)`                         | no     | decodes inline output or downloads the pre-signed URL |
+| `verifyReceipt(id, auth?)`               | no     | see [Receipts & verification](/docs/receipts)         |
+| `listReceipts(query)` / `getReceipt(id)` | no     | indexed receipts                                      |
+| `getStats()`                             | no     | telemetry from receipt events                         |
+| `ensurePermit2Allowance()`               | yes    | approves Permit2 once if needed                       |
+| `usdgBalance()`                          | no     | balance of the account or a given address             |
+| `claimTestUsdg()`                        | yes    | testnet MockUSDG faucet (100 USDG / 24 h)             |
+
+## Errors
+
+- `ExecPodApiError`: the API answered with an error; `code` is one of the API error codes (`INVALID_REQUEST`, `INPUT_TOO_LARGE`, `PERMIT2_ALLOWANCE_REQUIRED`, `CAPACITY_UNAVAILABLE`, `RATE_LIMITED`, …).
+- `ExecPodSafetyError`: the client refused to sign or read something unsafe.
+- `ExecPodTimeoutError`: `waitForJob` gave up.
