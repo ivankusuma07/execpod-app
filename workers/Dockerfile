@@ -27,6 +27,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 COPY --from=ghcr.io/astral-sh/uv:0.11.23 /uv /usr/local/bin/uv
 
+# Triton (used by vLLM and torch.compile) builds a small CUDA helper with a C compiler at run time.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY workers/requirements/common.txt workers/requirements/${TEMPLATE}.txt /tmp/req/
 RUN uv pip install --system --no-cache -r /tmp/req/common.txt -r /tmp/req/${TEMPLATE}.txt \
