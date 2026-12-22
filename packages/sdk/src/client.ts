@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from "@x402/core/http";
 import type { PaymentPayload, PaymentRequired, PaymentRequirements } from "@x402/core/types";
 import { UptoEvmScheme } from "@x402/evm/upto/client";
@@ -217,7 +216,7 @@ export class ExecPodClient {
       params: o.params ?? {},
       max_usdg: o.maxUsdg,
       max_seconds: o.maxSeconds,
-      idempotency_key: o.idempotencyKey ?? randomUUID(),
+      idempotency_key: o.idempotencyKey ?? globalThis.crypto.randomUUID(),
     };
     if (bytes.length <= MAX_INLINE_INPUT_BYTES) body.input = toText(bytes);
     else body.input_ref = await this.upload(o.templateId, bytes);
@@ -295,7 +294,7 @@ export class ExecPodClient {
     if (job.output_inline != null) {
       bytes =
         job.output_encoding === "base64"
-          ? Uint8Array.from(Buffer.from(job.output_inline, "base64"))
+          ? base64ToBytes(job.output_inline)
           : new TextEncoder().encode(job.output_inline);
     } else if (job.output_url) {
       const r = await this.fetchFn(job.output_url);
@@ -578,6 +577,14 @@ export function asJobId(id: string): Hex {
   if (!/^0x[0-9a-fA-F]{64}$/.test(id))
     throw new ExecPodSafetyError("INVALID_JOB_ID", "job_id must be 0x + 64 hex chars.");
   return id.toLowerCase() as Hex;
+}
+
+/** atob works in browsers and Node 16+; Buffer does not exist in browsers. */
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
 }
 
 function toBytes(input: string | Uint8Array): Uint8Array {

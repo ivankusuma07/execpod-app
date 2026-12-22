@@ -282,3 +282,14 @@ describe("job reads", () => {
     expect(new TextDecoder().decode(out!)).toBe("hello\n");
   });
 });
+
+describe("browser safety", () => {
+  it("uses no Node-only APIs, so the web app can bundle the SDK", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const dir = new URL("../src/", import.meta.url);
+    for (const f of readdirSync(dir)) {
+      const src = readFileSync(new URL(f, dir), "utf8");
+      expect(src, f).not.toMatch(/from "node:|require\(|\bBuffer\.|\bprocess\./);
+    }
+  });
+});
