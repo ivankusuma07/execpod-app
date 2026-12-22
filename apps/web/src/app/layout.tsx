@@ -27,7 +27,7 @@ const jetbrains = localFont({
 });
 
 const DESCRIPTION =
-  "ExecPod runs locked AI compute templates on Modal serverless GPUs. Agents authorize a USDG cap via x402, pay only for exact seconds used, and get an on-chain receipt hash.";
+  "ExecPod runs locked AI compute templates on Runpod serverless GPUs. Agents authorize a USDG cap via x402, pay only for exact seconds used, and get an on-chain receipt hash.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),

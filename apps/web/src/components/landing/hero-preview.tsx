@@ -6,6 +6,7 @@ import { env } from "@/lib/env";
 import { formatInt } from "@/lib/format";
 import { Frame } from "../ui/frame";
 import { TabList } from "../ui/tabs";
+import { gpuLabel } from "@execpod/shared/gpus";
 
 const TABS = [
   { id: "quote", label: "Quote" },
@@ -48,7 +49,7 @@ export function HeroPreview({ example: E }: { example: Example }) {
             <div>{"}"}</div>
             <div className="mt-4 grid grid-cols-2 gap-3.5 border-t border-dashed border-line pt-4">
               {[
-                ["GPU", `${E.gpu} · 24 GB`],
+                ["GPU", gpuLabel(E.gpu)],
                 ["EST. RUNTIME", `${E.quote.estSec} s`],
                 ["PRICE / SEC", `${E.priceUsdg} USDG`],
                 ["WORST CASE", `${E.quote.worstUsdg} USDG`],
@@ -124,7 +125,7 @@ export function HeroPreview({ example: E }: { example: Example }) {
           <span className="text-green">●</span> {env.chainName} · {env.chainId}
         </span>
         <span>USDG · x402 upto</span>
-        <span>Modal serverless</span>
+        <span>Runpod serverless</span>
       </div>
     </Frame>
   );

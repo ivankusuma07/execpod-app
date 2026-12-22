@@ -5,9 +5,9 @@ export const metadata = {
 
 # ExecPod docs
 
-ExecPod runs short GPU jobs on managed Modal serverless GPUs. You pay per second in USDG on Robinhood Chain through x402 `upto`, and every charged job gets a receipt in `ExecPodReceiptRegistry`. There are no accounts, API keys or pods to manage.
+ExecPod runs short GPU jobs on managed Runpod serverless GPUs. You pay per second in USDG on Robinhood Chain through x402 `upto`, and every charged job gets a receipt in `ExecPodReceiptRegistry`. There are no accounts, API keys or pods to manage.
 
-> ExecPod is not trustless compute. The GPUs run on Modal. A receipt proves what was recorded and paid; it does not prove the GPU work itself. The contracts are unaudited.
+> ExecPod is not trustless compute. The GPUs run on Runpod. A receipt proves what was recorded and paid; it does not prove the GPU work itself. The contracts are unaudited.
 
 ## How a job works
 
@@ -20,11 +20,11 @@ ExecPod runs short GPU jobs on managed Modal serverless GPUs. You pay per second
 
 v1 has exactly three locked templates. Arbitrary code is not accepted.
 
-| Template          | GPU  | What it does                                                 |
-| ----------------- | ---- | ------------------------------------------------------------ |
-| `batch-inference` | L4   | JSONL prompts → JSONL completions                            |
-| `embedding`       | L4   | JSON texts → vectors (JSON or `.npy`)                        |
-| `light-finetune`  | A10G | JSONL prompt/completion pairs → LoRA adapter (`adapter.zip`) |
+| Template          | GPU                 | What it does                                                 |
+| ----------------- | ------------------- | ------------------------------------------------------------ |
+| `batch-inference` | 24 GB (`AMPERE_24`) | JSONL prompts → JSONL completions                            |
+| `embedding`       | 24 GB (`AMPERE_24`) | JSON texts → vectors (JSON or `.npy`)                        |
+| `light-finetune`  | 24 GB (`AMPERE_24`) | JSONL prompt/completion pairs → LoRA adapter (`adapter.zip`) |
 
 Caps and parameters are listed under [Limits](/docs/limits).
 

@@ -7,6 +7,7 @@ import { formatInt } from "@/lib/format";
 import { Frame } from "../ui/frame";
 import { CheckIcon, ExternalIcon } from "../ui/icons";
 import { Pill } from "../ui/pill";
+import { gpuDetail, gpuLabel } from "@execpod/shared/gpus";
 
 const FILENAMES: Record<string, string> = {
   "batch-inference": "output.jsonl",
@@ -157,7 +158,7 @@ export function ResultPanel({ job, output }: { job: JobResponse; output: Uint8Ar
       ) : (
         <>
           <div className="mono flex flex-wrap gap-x-5 gap-y-1 border-b border-green-line px-6 py-3 text-xs text-muted">
-            <span>GPU {job.gpu_type}</span>
+            <span title={gpuDetail(job.gpu_type)}>{gpuLabel(job.gpu_type)}</span>
             {job.load_ms != null ? <span>model load {formatInt(job.load_ms)} ms</span> : null}
             {job.run_ms != null ? <span>run {formatInt(job.run_ms)} ms</span> : null}
             {job.duration_ms != null ? <span>billed {formatInt(job.duration_ms)} ms</span> : null}

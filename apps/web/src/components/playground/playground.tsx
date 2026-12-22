@@ -22,6 +22,7 @@ import { TabList } from "../ui/tabs";
 import { ResultPanel } from "./result";
 import { RunPanel } from "./run-panel";
 import { usePaidRun } from "./use-paid-run";
+import { gpuDetail, gpuLabel } from "@execpod/shared/gpus";
 
 type ParamSpec = {
   type: string;
@@ -242,7 +243,7 @@ export function Playground() {
                     >
                       <span className="mono text-sm font-medium">{id}</span>
                       <span className="mono flex w-full justify-between text-xs text-muted">
-                        <span>{t.gpu_type}</span>
+                        <span title={gpuDetail(t.gpu_type)}>{gpuLabel(t.gpu_type)}</span>
                         <span>{t.price_per_sec_usdg}/s</span>
                       </span>
                     </button>
@@ -517,7 +518,7 @@ export function Playground() {
               <dl className="mono m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-y-2.5 border-t border-dashed border-line pt-4.5 text-[13px]">
                 {(
                   [
-                    ["GPU", `${info.gpu_type} · 24 GB`],
+                    ["GPU", gpuLabel(info.gpu_type)],
                     ["Price per second", `${q?.price_per_sec_usdg ?? info.price_per_sec_usdg} USDG`],
                     ["Model load (billed)", q ? `${q.estimated_load_sec} s` : "—"],
                     ["Run", q ? `${q.estimated_run_sec} s` : "—"],

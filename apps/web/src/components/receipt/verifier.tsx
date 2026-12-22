@@ -17,6 +17,7 @@ import { CopyIconButton } from "../ui/copy-button";
 import { Frame, PanelHeader } from "../ui/frame";
 import { CheckIcon, CrossIcon, ExternalIcon } from "../ui/icons";
 import { Pill } from "../ui/pill";
+import { gpuLabel } from "@execpod/shared/gpus";
 
 const FIELD_LABELS: Record<string, string> = {
   receipt_exists: "receipt",
@@ -431,7 +432,7 @@ export function ReceiptVerifier({ jobId }: { jobId: string }) {
             <dl className="mono m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-dashed border-line pt-4.5 text-[13px]">
               {(
                 [
-                  ["GPU", j?.gpu_type],
+                  ["GPU", j ? `${gpuLabel(j.gpu_type)} (${j.gpu_type})` : null],
                   ["Model", j?.model.split("/").pop()],
                   ["Model load", j?.load_ms != null ? `${formatInt(j.load_ms)} ms` : null],
                   ["Run", j?.run_ms != null ? `${formatInt(j.run_ms)} ms` : null],
@@ -483,7 +484,7 @@ export function ReceiptVerifier({ jobId }: { jobId: string }) {
 
           <p className="m-0 rounded-lg border border-dashed border-line px-5 py-4.5 text-[13px] leading-relaxed text-muted">
             A receipt proves what was recorded and paid. It does not prove the GPU work itself, which runs on
-            managed Modal infrastructure. ExecPod contracts are unaudited.
+            managed Runpod infrastructure. ExecPod contracts are unaudited.
           </p>
         </aside>
       </section>
