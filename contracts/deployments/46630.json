@@ -1,0 +1,8 @@
+{
+  "chainId": 46630,
+  "deployBlock": 12389000,
+  "mockUsdg": "0xec42B212c0A11e67374238Fd2733A4E29104b1d1",
+  "owner": "0xD97e68f033a9358AC6Ff91CEebF70A9e0aDb777A",
+  "receiptRegistry": "0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7",
+  "relayer": "0xa49e256e02a8da6f7ECcD558D0941C2E37F12e64"
+}
