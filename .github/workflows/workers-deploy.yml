@@ -1,30 +1,64 @@
 name: workers-deploy
-# Manual only. Deploys the Modal apps to the per-network Modal environment.
+# Manual only. Builds the three Runpod worker images and pushes them to GHCR. Pointing an endpoint
+# at a new image is a separate, manual step (Runpod console or API), so a push never changes what
+# paid jobs run on.
 on:
   workflow_dispatch:
     inputs:
       environment:
-        description: Modal environment
+        description: Deploy environment (selects the protection rules and reviewers)
         type: choice
         options: [testnet, mainnet]
         required: true
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
     defaults: { run: { working-directory: workers } }
-    env:
-      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
-      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
-      MODAL_ENVIRONMENT: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
       - run: uv run pytest -q
-      - run: uv run modal run weights.py
-      - run: |
-          for app in batch_inference embedding light_finetune; do
-            uv run modal deploy "$app.py"
-          done
+      - run: uv run ruff check . && uv run ruff format --check .
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    strategy:
+      fail-fast: true
+      matrix:
+        template: [batch_inference, embedding, light_finetune]
+    steps:
+      - uses: actions/checkout@v4
+      # vLLM and torch images are large; reclaim runner disk before building.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image name and tags
+        id: meta
+        run: |
+          name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/execpod-worker-${TEMPLATE//_/-}"
+          version=$(jq -r --arg t "${TEMPLATE//_/-}" '.templates[$t].version' packages/shared/src/templates.json)
+          echo "tags=${name}:${version}-${GITHUB_SHA::12},${name}:${version}-${{ inputs.environment }}" >> "$GITHUB_OUTPUT"
+        env:
+          TEMPLATE: ${{ matrix.template }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: workers/Dockerfile
+          build-args: TEMPLATE=${{ matrix.template }}
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
