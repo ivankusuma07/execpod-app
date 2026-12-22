@@ -45,6 +45,7 @@ const storage = s3Storage({
   accessKeyId: cfg.S3_ACCESS_KEY_ID,
   secretAccessKey: cfg.S3_SECRET_ACCESS_KEY,
 });
+await storage.ensureBucket();
 const facilitator = httpFacilitator(cfg.X402_FACILITATOR_URL, cfg.FACILITATOR_API_KEY);
 const workers = modalWorkers({
   tokenId: cfg.MODAL_TOKEN_ID,

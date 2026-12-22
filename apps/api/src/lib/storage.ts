@@ -1,6 +1,8 @@
 import {
+  CreateBucketCommand,
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadBucketCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -8,6 +10,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export interface Storage {
+  ensureBucket(): Promise<void>;
   put(key: string, body: Uint8Array, contentType: string): Promise<void>;
   get(key: string, maxBytes: number): Promise<Uint8Array>;
   size(key: string): Promise<number | null>;
@@ -32,12 +35,23 @@ export function s3Storage(o: S3Options): Storage {
       endpoint,
       region: o.region,
       forcePathStyle: true,
+      // The SDK otherwise bakes a checksum of the (empty) body into pre-signed PUT URLs,
+      // which makes every browser/agent upload fail with BadDigest.
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
       credentials: { accessKeyId: o.accessKeyId, secretAccessKey: o.secretAccessKey },
     });
   const s3 = mk(o.endpoint);
   const pub = o.publicEndpoint ? mk(o.publicEndpoint) : s3;
   const Bucket = o.bucket;
   return {
+    async ensureBucket() {
+      try {
+        await s3.send(new HeadBucketCommand({ Bucket }));
+      } catch {
+        await s3.send(new CreateBucketCommand({ Bucket }));
+      }
+    },
     async put(key, body, contentType) {
       await s3.send(new PutObjectCommand({ Bucket, Key: key, Body: body, ContentType: contentType }));
     },
@@ -85,6 +99,7 @@ export function memoryStorage(): Storage & { objects: Map<string, Uint8Array> } 
   const objects = new Map<string, Uint8Array>();
   return {
     objects,
+    async ensureBucket() {},
     async put(key, body) {
       objects.set(key, body);
     },
