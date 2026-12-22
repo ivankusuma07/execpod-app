@@ -6,3 +6,4 @@ contracts/out
 workers
 *.html
 *.md
+packages/shared/src/abi.generated.ts

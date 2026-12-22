@@ -20,7 +20,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gen:abi": "node scripts/gen-abi.mjs"
   },
   "dependencies": {
     "viem": "2.58.14",
