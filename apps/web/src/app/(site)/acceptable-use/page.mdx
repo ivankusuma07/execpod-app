@@ -1,0 +1,40 @@
+export const metadata = {
+  title: "Acceptable use",
+  description: "What ExecPod may be used for, model licenses, and how outputs are kept.",
+};
+
+<div className="mx-auto max-w-[760px] px-6 pt-14 pb-24">
+
+# Acceptable use
+
+ExecPod runs three fixed templates on managed GPUs. Using it means following these rules.
+
+## Not allowed
+
+- Generating, embedding or training on illegal content, including content that sexualizes minors, or content that infringes someone else's rights.
+- Using outputs to harass, defraud or impersonate people.
+- Trying to run code other than the three templates, to reach other users' inputs or outputs, or to get around rate limits and caps.
+
+Requests that break these rules may be refused.
+
+## Model licenses
+
+Each template uses one model, and its license applies to what you do with the outputs.
+
+| Template          | Model                        | License    |
+| ----------------- | ---------------------------- | ---------- |
+| `batch-inference` | `Qwen/Qwen2.5-7B-Instruct`   | Apache 2.0 |
+| `embedding`       | `BAAI/bge-large-en-v1.5`     | MIT        |
+| `light-finetune`  | `Qwen/Qwen2.5-1.5B-Instruct` | Apache 2.0 |
+
+## Your data
+
+- Inputs and outputs are private to the wallet that paid for the job. Reading an output needs that wallet's signature or the access token returned when the job was created.
+- Stored inputs and outputs are deleted after 7 days.
+- On-chain receipts are public and permanent: they contain hashes of your input and output, never the content itself.
+
+## No guarantees
+
+ExecPod is not trustless compute. GPUs run on Modal, and the contracts are unaudited. Do not send data you cannot afford to have processed by a third-party GPU provider.
+
+</div>
