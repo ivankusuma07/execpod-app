@@ -1,0 +1,41 @@
+{
+  "name": "@execpod/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node dist/db/migrate.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1194.0",
+    "@aws-sdk/s3-request-presigner": "3.1194.0",
+    "@execpod/shared": "workspace:*",
+    "@hono/node-server": "2.1.13",
+    "@x402/core": "2.34.0",
+    "drizzle-orm": "0.45.4",
+    "hono": "5.0.3",
+    "ioredis": "6.2.0",
+    "modal": "0.12.0",
+    "pino": "10.4.0",
+    "postgres": "4.3.0",
+    "viem": "2.58.14",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.3",
+    "@types/node": "^22.20.8",
+    "@x402/evm": "2.34.0",
+    "drizzle-kit": "0.31.11",
+    "testcontainers": "12.2.3",
+    "tsx": "4.23.16",
+    "vitest": "5.1.2"
+  }
+}
