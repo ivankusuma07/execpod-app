@@ -1,0 +1,378 @@
+/**
+ * Opt-in end-to-end on an Anvil fork of Robinhood Chain Testnet (RUN_FORK_TESTS=1; needs `anvil` on PATH,
+ * `forge build` in contracts/, and network access to the testnet RPC).
+ *
+ * Real: Permit2 + x402 upto proxy (forked bytecode), Multicall3, our MockUSDG and ExecPodReceiptRegistry
+ * (deployed from contracts/out), the facilitator HTTP service with the official x402 upto scheme, the API,
+ * orchestrator, relayer and indexer on Postgres. Fake: only the Modal worker.
+ */
+import { spawn, type ChildProcess } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { serve, type ServerType } from "@hono/node-server";
+import { x402Facilitator } from "@x402/core/facilitator";
+import { UptoEvmScheme as UptoFacilitator } from "@x402/evm/upto/facilitator";
+import {
+  createPublicClient,
+  createWalletClient,
+  erc20Abi,
+  http,
+  maxUint256,
+  type Address,
+  type Hex,
+  type PrivateKeyAccount,
+} from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ADDRESSES, caip2, getChain, mockUsdgAbi, receiptRegistryAbi } from "@execpod/shared";
+import { createApp as createFacilitatorApp } from "../../facilitator/src/app.js";
+import { memoryLock } from "../../facilitator/src/lock.js";
+import { createSigner } from "../../facilitator/src/signer.js";
+import { createApp } from "../src/app.js";
+import { httpFacilitator } from "../src/lib/facilitator.js";
+import { memoryRateLimiter } from "../src/lib/redis.js";
+import { viemRelayer } from "../src/lib/relayer.js";
+import { memoryStorage } from "../src/lib/storage.js";
+import { Indexer } from "../src/services/indexer.js";
+import { JobRepo } from "../src/services/jobs.js";
+import { Orchestrator } from "../src/services/orchestrator.js";
+import {
+  db,
+  fakeWorkers,
+  jobBody,
+  okResult,
+  pg,
+  post,
+  readJson,
+  resetDb,
+  SECRET,
+  signPayment,
+  silentLog,
+  submitPaid,
+} from "./helpers.js";
+
+const RUN = process.env.RUN_FORK_TESTS === "1";
+const FORK_URL = process.env.RPC_URL_TESTNET ?? "https://rpc.testnet.chain.robinhood.com";
+const CHAIN_ID = 46630;
+const chain = getChain(CHAIN_ID);
+const PERMIT2 = ADDRESSES[CHAIN_ID].permit2;
+
+function artifact(name: string): { bytecode: Hex } {
+  const j = JSON.parse(
+    readFileSync(new URL(`../../../contracts/out/${name}.sol/${name}.json`, import.meta.url), "utf8"),
+  );
+  return { bytecode: j.bytecode.object as Hex };
+}
+
+async function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const s = createServer();
+    s.listen(0, "127.0.0.1", () => {
+      const { port } = s.address() as { port: number };
+      s.close(() => resolve(port));
+    });
+    s.on("error", reject);
+  });
+}
+
+describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexer (Robinhood testnet fork)", () => {
+  let anvil: ChildProcess;
+  let facServer: ServerType;
+  let rpc: string;
+  let pub: ReturnType<typeof createPublicClient>;
+  const keys = {
+    deployer: generatePrivateKey(),
+    facilitator: generatePrivateKey(),
+    relayer: generatePrivateKey(),
+  };
+  const revenue = privateKeyToAccount(generatePrivateKey()).address;
+  let usdg: Address;
+  let registry: Address;
+  let h: ReturnType<typeof build>;
+
+  const rpcCall = (method: string, params: unknown[]) =>
+    fetch(rpc, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    }).then((r) => r.json() as Promise<{ result?: unknown; error?: unknown }>);
+
+  const fund = (a: Address) => rpcCall("anvil_setBalance", [a, "0x56BC75E2D63100000"]); // 100 ETH
+
+  let deployBlock = 0n;
+
+  async function deploy(name: string, args: readonly unknown[]): Promise<Address> {
+    const w = createWalletClient({
+      chain,
+      transport: http(rpc),
+      account: privateKeyToAccount(keys.deployer),
+    });
+    const abi = name === "MockUSDG" ? mockUsdgAbi : receiptRegistryAbi;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const hash = await w.deployContract({ abi, bytecode: artifact(name).bytecode, args } as any);
+    const rc = await pub.waitForTransactionReceipt({ hash });
+    deployBlock = rc.blockNumber;
+    return rc.contractAddress!;
+  }
+
+  /** A wallet with ETH for gas, optionally `amount` MockUSDG and a Permit2 approval. */
+  async function payer(opts: { usdg: bigint; approve: boolean }): Promise<PrivateKeyAccount> {
+    const acct = privateKeyToAccount(generatePrivateKey());
+    await fund(acct.address);
+    const w = createWalletClient({ chain, transport: http(rpc), account: acct });
+    if (opts.usdg > 0n) {
+      const owner = createWalletClient({
+        chain,
+        transport: http(rpc),
+        account: privateKeyToAccount(keys.deployer),
+      });
+      await pub.waitForTransactionReceipt({
+        hash: await owner.writeContract({
+          address: usdg,
+          abi: mockUsdgAbi,
+          functionName: "mint",
+          args: [acct.address, opts.usdg],
+        }),
+      });
+    }
+    if (opts.approve) {
+      await pub.waitForTransactionReceipt({
+        hash: await w.writeContract({
+          address: usdg,
+          abi: erc20Abi,
+          functionName: "approve",
+          args: [PERMIT2, maxUint256],
+        }),
+      });
+    }
+    return acct;
+  }
+
+  const balance = (a: Address) =>
+    pub.readContract({ address: usdg, abi: erc20Abi, functionName: "balanceOf", args: [a] });
+
+  function build(facUrl: string, facKey: string) {
+    const settings = {
+      chainId: CHAIN_ID,
+      publicBaseUrl: "http://api.test",
+      webOrigin: "http://web.test",
+      usdg,
+      payTo: revenue,
+      registry,
+      markupBps: 1000,
+      minJobFeeBase: 0n,
+      apiSecret: SECRET,
+      jobsEnabled: true,
+      maxConcurrency: 10,
+    };
+    const repo = new JobRepo(db);
+    const storage = memoryStorage();
+    const workers = fakeWorkers();
+    const facilitator = httpFacilitator(facUrl, facKey);
+    const relayer = viemRelayer({ chainId: CHAIN_ID, rpcUrl: rpc, privateKey: keys.relayer, registry });
+    const orchestrator = new Orchestrator({
+      db,
+      repo,
+      workers,
+      storage,
+      facilitator,
+      relayer,
+      log: silentLog,
+      pollWaitMs: 10,
+    });
+    const app = createApp({
+      settings,
+      db,
+      repo,
+      limiter: memoryRateLimiter(),
+      storage,
+      facilitator,
+      orchestrator: { kick: () => {} },
+      log: silentLog,
+    });
+    const indexer = new Indexer({
+      db,
+      chainId: CHAIN_ID,
+      rpcUrl: rpc,
+      registry,
+      deployBlock,
+      log: silentLog,
+    });
+    return { app, repo, workers, orchestrator, indexer, facilitator };
+  }
+
+  beforeAll(async () => {
+    await resetDb();
+    const port = await freePort();
+    rpc = `http://127.0.0.1:${port}`;
+    anvil = spawn("anvil", ["--fork-url", FORK_URL, "--port", String(port), "--silent"], { stdio: "ignore" });
+    for (let i = 0; i < 120; i++) {
+      try {
+        if ((await rpcCall("eth_chainId", [])).result === "0xb626") break;
+      } catch {
+        /* not up yet */
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    pub = createPublicClient({ chain, transport: http(rpc) });
+    expect(await pub.getChainId()).toBe(CHAIN_ID);
+    for (const k of Object.values(keys)) await fund(privateKeyToAccount(k).address);
+
+    const owner = privateKeyToAccount(keys.deployer).address;
+    usdg = await deploy("MockUSDG", [owner]);
+    registry = await deploy("ExecPodReceiptRegistry", [owner, privateKeyToAccount(keys.relayer).address]);
+
+    const facKey = "f".repeat(40);
+    const { signer } = createSigner({
+      chainId: CHAIN_ID,
+      rpcUrl: rpc,
+      privateKey: keys.facilitator,
+      confirmationTimeoutMs: 30_000,
+    });
+    const core = new x402Facilitator().register(caip2(CHAIN_ID), new UptoFacilitator(signer));
+    const facApp = createFacilitatorApp({
+      core,
+      lock: memoryLock(),
+      apiKey: facKey,
+      chainId: CHAIN_ID,
+      usdgAddress: usdg,
+      revenueWallet: revenue,
+    });
+    const facPort = await freePort();
+    facServer = serve({ fetch: facApp.fetch, port: facPort, hostname: "127.0.0.1" });
+    h = build(`http://127.0.0.1:${facPort}`, facKey);
+  }, 120_000);
+
+  afterAll(async () => {
+    facServer?.close();
+    anvil?.kill();
+    await pg.end();
+  });
+
+  it("forked chain has the real Permit2, upto proxy and Multicall3", async () => {
+    for (const a of [
+      PERMIT2,
+      ADDRESSES[CHAIN_ID].uptoPermit2Proxy,
+      "0xcA11bde05977b3631167028862bE2a173976CA11",
+    ] as Address[]) {
+      expect((await pub.getCode({ address: a }))?.length ?? 0).toBeGreaterThan(2);
+    }
+  });
+
+  it("completed job: settles exactly the metered cost on-chain, records and indexes the receipt", async () => {
+    const acct = await payer({ usdg: 10_000_000n, approve: true });
+    const before = { payer: await balance(acct.address), revenue: await balance(revenue) };
+    const { res, json } = await submitPaid(h as never, jobBody(), acct);
+    if (res.status !== 202) throw new Error(JSON.stringify(json));
+    const jobId = json.job_id as Hex;
+
+    const job = (await h.orchestrator.drive(jobId, 30))!;
+    if (job.state !== "receipt_recorded")
+      throw new Error(
+        JSON.stringify({
+          state: job.state,
+          err: job.errorCode,
+          ev: (await h.repo.events(jobId)).map((e) => [e.toState, e.detail]),
+        }),
+      );
+    expect(job.costBase).toBe(2815n);
+
+    // Exactly the metered cost moved payer → revenue wallet; the 0.50 ceiling did not.
+    expect(await balance(acct.address)).toBe(before.payer - 2815n);
+    expect(await balance(revenue)).toBe(before.revenue + 2815n);
+    const settleRc = await pub.getTransactionReceipt({ hash: job.paymentTx! });
+    expect(settleRc.status).toBe("success");
+
+    const onchain = await pub.readContract({
+      address: registry,
+      abi: receiptRegistryAbi,
+      functionName: "receipts",
+      args: [jobId],
+    });
+    expect(onchain).toMatchObject({
+      requester: acct.address,
+      status: 1,
+      inputHash: job.inputHash,
+      outputHash: job.outputHash,
+      paymentTx: job.paymentTx,
+      durationMs: 12_400,
+      costUsdg: 2815n,
+    });
+
+    expect(await h.indexer.syncOnce()).toBe(1);
+    const r = await readJson(h.app.request(`/v1/receipts/${jobId}`));
+    expect(r).toMatchObject({
+      job_id: jobId,
+      payment_tx: job.paymentTx,
+      cost_usdg: "0.002815",
+      status: "completed",
+    });
+    expect(await readJson(h.app.request("/v1/stats"))).toMatchObject({
+      completed_jobs: 1,
+      total_usdg_settled: "0.002815",
+    });
+  }, 120_000);
+
+  it("infra failure: $0 and no settlement transaction", async () => {
+    const acct = await payer({ usdg: 10_000_000n, approve: true });
+    const facAddr = privateKeyToAccount(keys.facilitator).address;
+    const nonceBefore = await pub.getTransactionCount({ address: facAddr });
+    const balBefore = await balance(acct.address);
+    h.workers.respond((j) => ({
+      kind: "done",
+      result: okResult(j, {
+        exit_status: "failed_infra",
+        error_code: "WORKER_ERROR",
+        output_hash: null,
+        output_inline: null,
+        output_encoding: null,
+      }),
+    }));
+    const { json } = await submitPaid(h as never, jobBody(), acct);
+    const job = (await h.orchestrator.drive(json.job_id as Hex))!;
+    h.workers.respond((j) => ({ kind: "done", result: okResult(j) }));
+    expect(job.state).toBe("not_charged");
+    expect(await pub.getTransactionCount({ address: facAddr })).toBe(nonceBefore);
+    expect(await balance(acct.address)).toBe(balBefore);
+  }, 120_000);
+
+  it("a settled authorization cannot be settled again", async () => {
+    const acct = await payer({ usdg: 10_000_000n, approve: true });
+    const { json, header } = await submitPaid(h as never, jobBody(), acct);
+    const job = (await h.orchestrator.drive(json.job_id as Hex))!;
+    expect(job.state).toBe("receipt_recorded");
+    const { decodePaymentSignatureHeader } = await import("@x402/core/http");
+    const payload = decodePaymentSignatureHeader(header);
+    const again = await h.facilitator.settle(payload, { ...payload.accepted, amount: "1" });
+    expect(again.success).toBe(false);
+  }, 120_000);
+
+  it("missing Permit2 approval → 412 PERMIT2_ALLOWANCE_REQUIRED (diagnosed on-chain)", async () => {
+    const acct = await payer({ usdg: 10_000_000n, approve: false });
+    const body = jobBody();
+    const r402 = await post(h as never, "/v1/jobs", body);
+    const sig = await signPayment(acct, await readJson(r402));
+    const r = await post(h as never, "/v1/jobs", body, { "payment-signature": sig });
+    expect(r.status).toBe(412);
+    expect((await readJson(r)).error.code).toBe("PERMIT2_ALLOWANCE_REQUIRED");
+  }, 120_000);
+
+  it("balance below the ceiling → INSUFFICIENT_USDG, nothing moves", async () => {
+    const acct = await payer({ usdg: 1_000n, approve: true });
+    const body = jobBody();
+    const r402 = await post(h as never, "/v1/jobs", body);
+    const sig = await signPayment(acct, await readJson(r402));
+    const r = await post(h as never, "/v1/jobs", body, { "payment-signature": sig });
+    expect((await readJson(r)).error.code).toBe("INSUFFICIENT_USDG");
+    expect(await balance(acct.address)).toBe(1_000n);
+  }, 120_000);
+
+  it("MockUSDG faucet works on the fork", async () => {
+    const acct = await payer({ usdg: 0n, approve: false });
+    const w = createWalletClient({ chain, transport: http(rpc), account: acct });
+    await pub.waitForTransactionReceipt({
+      hash: await w.writeContract({ address: usdg, abi: mockUsdgAbi, functionName: "faucet" }),
+    });
+    expect(await balance(acct.address)).toBe(100_000_000n);
+  }, 60_000);
+});
