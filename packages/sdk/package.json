@@ -4,6 +4,7 @@
   "description": "ExecPod client: metered GPU jobs on Robinhood Chain, paid per second in USDG via x402 upto, with on-chain receipt verification.",
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -16,7 +17,6 @@
     "dist",
     "README.md"
   ],
-  "sideEffects": false,
   "engines": {
     "node": ">=20"
   },

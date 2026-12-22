@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <mask id="ring-mask">
+      <rect width="512" height="512" fill="black"/>
+      <path d="M 164 112 L 296 112 Q 312 112 324 124 L 384 184 Q 396 196 396 212 L 396 356 Q 396 400 352 400 L 216 400 Q 200 400 188 388 L 128 328 Q 116 316 116 300 L 116 156 Q 116 112 160 112 Z" fill="white"/>
+      <rect x="184" y="180" width="144" height="152" rx="40" fill="black"/>
+      <!-- Cut 1: left 45-deg diagonal -->
+      <line x1="96" y1="168" x2="212" y2="284" stroke="black" stroke-width="14"/>
+      <!-- Cut 2: right 45-deg diagonal -->
+      <line x1="300" y1="228" x2="416" y2="344" stroke="black" stroke-width="14"/>
+      <!-- Cut 3: exact C1 tangent to inner bottom-right arc (r=40 at 288,292 -> tangent line x+y=636.56; gap shifted left so green edge is perfectly flush) -->
+      <line x1="311.34" y1="315.33" x2="206" y2="420.67" stroke="black" stroke-width="14"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#ring-mask)">
+    <rect x="100" y="100" width="312" height="312" fill="#0B0F0C"/>
+    <polygon points="318,246 420,348 420,420 206.66,420 318,308.66" fill="#22C55E"/>
+  </g>
+</svg>
