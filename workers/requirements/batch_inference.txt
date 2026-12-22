@@ -1,2 +1,4 @@
 # Pinned GPU runtime for batch-inference. Shared runtime pins come from common.txt.
+# runpod 2.x needs fastapi>=0.162.5; vllm 0.35.0 needs fastapi<0.137, so this image stays on 1.10.0.
+runpod==1.10.0
 vllm==0.35.0
