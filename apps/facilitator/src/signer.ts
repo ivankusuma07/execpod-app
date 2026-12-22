@@ -18,9 +18,12 @@ export function createSigner(opts: {
   const signer = toFacilitatorEvmSigner(
     {
       address: account.address,
+      // eth_calls must come from the facilitator: the upto proxy only lets the facilitator named in the
+      // signed witness settle, so a simulation from 0x0 reverts and every valid payment fails verify.
       // viem's generics are stricter than the x402 signer interface; the shapes are compatible.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      readContract: (args) => publicClient.readContract({ ...args, args: args.args ?? [] } as any),
+      readContract: (args) =>
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        publicClient.readContract({ ...args, args: args.args ?? [], account } as any),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       verifyTypedData: (args) => publicClient.verifyTypedData(args as any),
       writeContract: (args) =>
