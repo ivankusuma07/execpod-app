@@ -7,9 +7,9 @@ Needs RUNPOD_API_KEY and RUNPOD_ENDPOINT_<TEMPLATE> (e.g. RUNPOD_ENDPOINT_BATCH_
 environment. Outputs above the worker's inline limit (light-finetune adapters) need --put-url, a
 pre-signed PUT URL the worker may overwrite; templates that need it are skipped without one.
 
-For each template it runs one call per size, in order; the first call's load_ms is taken as the
-cold-load sample (a cold worker is not guaranteed, so check the endpoint has scaled to zero first),
-then fits run_ms = per_item_ms × items + per_token_ms × tokens by least squares.
+For each template it runs one call per size, in order, with the template's default params; the first
+call's load_ms is taken as the cold-load sample (a cold worker is not guaranteed, so check the endpoint
+has scaled to zero first). Then it fits run_ms = overhead + per_item_ms × items (see fit()).
 """
 
 from __future__ import annotations
@@ -41,22 +41,21 @@ def text(n_words: int, seed: int) -> str:
 
 
 def make_input(template_id: str, n: int) -> tuple[bytes, int]:
-    """Return (input bytes, rough token estimate ≈ words × 1.3)."""
+    """Return (input bytes, token estimate as the API's quote computes it: ceil(bytes / 4))."""
     if template_id == "batch-inference":
         rows = [{"id": f"r{i}", "prompt": f"Write two sentences about: {text(12, i)}"} for i in range(n)]
-        return "\n".join(json.dumps(r) for r in rows).encode(), int(n * (16 + 64) * 1.3)
-    if template_id == "embedding":
-        return json.dumps({"texts": [text(40, i) for i in range(n)]}).encode(), int(n * 40 * 1.3)
-    rows = [{"prompt": f"Repeat: {text(10, i)}", "completion": text(20, i)} for i in range(n)]
-    return "\n".join(json.dumps(r) for r in rows).encode(), int(n * 32 * 1.3)
+        data = "\n".join(json.dumps(r) for r in rows).encode()
+    elif template_id == "embedding":
+        data = json.dumps({"texts": [text(40, i) for i in range(n)]}).encode()
+    else:
+        rows = [{"prompt": f"Repeat: {text(10, i)}", "completion": text(20, i)} for i in range(n)]
+        data = "\n".join(json.dumps(r) for r in rows).encode()
+    return data, -(-len(data) // 4)
 
 
 def params(template_id: str) -> dict:
-    return {
-        "batch-inference": {"max_tokens": 64},
-        "embedding": {"output_format": "npy"},
-        "light-finetune": {"epochs": 1},
-    }[template_id]
+    """Template defaults, except embedding's npy output, which keeps 192 × 1024 floats inline."""
+    return {"embedding": {"output_format": "npy"}}.get(template_id, {})
 
 
 def _call(method: str, url: str, body: dict | None = None) -> dict:
@@ -118,15 +117,25 @@ def bench(template_id: str, put_url: str | None) -> dict:
             {"items": n, "tokens": tokens, **{k: r[k] for k in ("duration_ms", "load_ms", "run_ms")}}
         )
         print(f"  {template_id} items={n} load={r['load_ms']}ms run={r['run_ms']}ms")
-    x = np.array([[s["items"], s["tokens"]] for s in samples], dtype=float)
-    y = np.array([s["run_ms"] for s in samples], dtype=float)
-    coef, *_ = np.linalg.lstsq(x, y, rcond=None)
-    per_item, per_token = (max(0.0, float(c)) for c in coef)
+    return {"samples": samples, **fit(samples)}
+
+
+def fit(samples: list[dict]) -> dict:
+    """Quote coefficients from benchmark samples.
+
+    The benchmark inputs grow tokens in lockstep with items, so the two cannot be told apart: fitting
+    both makes a near-singular system and wild coefficients (a 70 s per-row light-finetune fit). Fit
+    run_ms = overhead + per_item_ms × items instead, and fold the fixed per-job overhead (engine
+    warm-up, trainer setup) into load_ms, since the quote has no separate overhead term.
+    """
+    items = np.array([s["items"] for s in samples], dtype=float)
+    run = np.array([s["run_ms"] for s in samples], dtype=float)
+    slope, overhead = np.polyfit(items, run, 1)
+    slope, overhead = max(0.0, float(slope)), max(0.0, float(overhead))
     return {
-        "samples": samples,
-        "load_ms": max(s["load_ms"] for s in samples),
-        "per_item_ms": round(per_item, 4),
-        "per_token_ms": round(per_token, 4),
+        "load_ms": int(max(s["load_ms"] for s in samples) + round(overhead)),
+        "per_item_ms": round(slope, 4),
+        "per_token_ms": 0.0,
     }
 
 
