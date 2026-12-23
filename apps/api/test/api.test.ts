@@ -35,7 +35,7 @@ describe("free endpoints", () => {
     const q = quoteResponseSchema.parse(await readJson(r));
     expect(q.effective_timeout_sec).toBe(120);
     expect(q.worst_case_cost_usdg).toBe("0.0276"); // 120 s × 230
-    expect(q.estimate_measured).toBe(false);
+    expect(q.estimate_measured).toBe(true); // templates.json quote coefficients come from bench.py
   });
 
   it.each([
