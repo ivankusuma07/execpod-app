@@ -17,11 +17,12 @@ export const ADDRESSES: Record<SupportedChainId, ChainAddresses> = {
     usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
     receiptRegistry: null,
   },
+  // Testnet deploy of 2026-12-22, block 167815850: contracts/deployments/46630.json.
   46630: {
     permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
     uptoPermit2Proxy: "0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002",
-    usdg: null,
-    receiptRegistry: null,
+    usdg: "0xec42B212c0A11e67374238Fd2733A4E29104b1d1",
+    receiptRegistry: "0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7",
   },
 };
 

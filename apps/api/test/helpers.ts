@@ -13,7 +13,7 @@ import { UptoEvmScheme } from "@x402/evm/upto/client";
 import { inject, vi } from "vitest";
 import type { Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { hashBytes, type WorkerResult } from "@execpod/shared";
+import { ADDRESSES, hashBytes, type WorkerResult } from "@execpod/shared";
 import { createApp } from "../src/app.js";
 import type { AppSettings } from "../src/context.js";
 import { createDb } from "../src/db/client.js";
@@ -25,7 +25,8 @@ import type { CallOutcome, WorkerClient } from "../src/lib/workers.js";
 import { JobRepo } from "../src/services/jobs.js";
 import { Orchestrator } from "../src/services/orchestrator.js";
 
-export const USDG = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168" as const;
+// Tests run on chain 46630, where the SDK only accepts the pinned MockUSDG address.
+export const USDG = ADDRESSES[46630].usdg!;
 export const PAYTO = "0x2000000000000000000000000000000000000002" as const;
 export const FACILITATOR = "0x3000000000000000000000000000000000000003" as const;
 export const SECRET = "s".repeat(40);
