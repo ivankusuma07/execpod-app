@@ -22,6 +22,19 @@ describe("S3 storage against SeaweedFS", () => {
     expect(await storage.size("inputs/x")).toBeNull();
   });
 
+  it("treats a bucket created concurrently as success", async () => {
+    const racer = s3Storage({
+      endpoint: inject("s3Endpoint"),
+      region: "us-east-1",
+      bucket: `execpod-race-${Date.now()}`,
+      accessKeyId: "test",
+      secretAccessKey: "test-secret",
+    });
+    await expect(
+      Promise.all([racer.ensureBucket(), racer.ensureBucket(), racer.ensureBucket()]),
+    ).resolves.toHaveLength(3);
+  });
+
   it("serves pre-signed PUT and GET URLs", async () => {
     await storage.ensureBucket();
     const data = "hello upload";
