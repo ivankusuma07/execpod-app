@@ -174,9 +174,13 @@ export class Orchestrator {
     const outcome = await this.d.workers.poll(
       job.workerCallId!,
       Math.min(remainingMs, this.d.pollWaitMs ?? 30_000),
+      { untilStarted: state === "queued" },
     );
     if (outcome.kind === "pending") {
-      return state === "queued" ? this.d.repo.transition(job.jobId, "queued", "running") : job;
+      // Stay "queued" (the sweep polls again) until a worker really has the job.
+      return state === "queued" && outcome.started
+        ? this.d.repo.transition(job.jobId, "queued", "running")
+        : job;
     }
     if (outcome.kind === "error") return this.infraFailure(job, state, `WORKER_${outcome.error}`);
 

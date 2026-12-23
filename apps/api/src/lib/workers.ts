@@ -2,15 +2,16 @@ import type { TemplateId } from "@execpod/shared";
 
 export type CallOutcome =
   | { kind: "done"; result: unknown }
-  | { kind: "pending" }
+  /** Not finished. `started` is true only once a worker is known to have picked the job up. */
+  | { kind: "pending"; started: boolean }
   | { kind: "error"; error: string; retryable: boolean };
 
 /** Thin seam over the GPU provider so the orchestrator can be tested without GPUs. */
 export interface WorkerClient {
   /** Submit a job; returns an opaque call handle the other methods take. */
   spawn(templateId: TemplateId, job: Record<string, unknown>): Promise<string>;
-  /** Wait up to `waitMs` for the call to finish. */
-  poll(callId: string, waitMs: number): Promise<CallOutcome>;
+  /** Wait up to `waitMs` for the call to finish or, with `untilStarted`, for a worker to pick it up. */
+  poll(callId: string, waitMs: number, opts?: { untilStarted?: boolean }): Promise<CallOutcome>;
   cancel(callId: string): Promise<void>;
 }
 
@@ -79,16 +80,17 @@ export function runpodWorkers(o: RunpodOptions): WorkerClient {
       return handle(endpointId, body.id);
     },
 
-    async poll(callId, waitMs) {
+    async poll(callId, waitMs, opts = {}) {
       const { endpointId, jobId } = parseHandle(callId);
       const until = Date.now() + Math.max(0, waitMs);
+      let started = false;
       for (;;) {
         let res: Response;
         try {
           res = await call("GET", `/${endpointId}/status/${jobId}`);
         } catch {
           // Network trouble is transient; the orchestrator's deadline bounds the wait.
-          if (Date.now() >= until) return { kind: "pending" };
+          if (Date.now() >= until) return { kind: "pending", started };
           await sleep(STATUS_INTERVAL_MS);
           continue;
         }
@@ -103,11 +105,15 @@ export function runpodWorkers(o: RunpodOptions): WorkerClient {
             case "CANCELLED":
             case "TIMED_OUT":
               return { kind: "error", error: st.status, retryable: false };
+            case "IN_PROGRESS":
+              started = true;
+              if (opts.untilStarted) return { kind: "pending", started };
+              break;
             default:
-              break; // IN_QUEUE / IN_PROGRESS
+              break; // IN_QUEUE: waiting for a GPU or for the container to boot; not billed
           }
         }
-        if (Date.now() >= until) return { kind: "pending" };
+        if (Date.now() >= until) return { kind: "pending", started };
         await sleep(STATUS_INTERVAL_MS);
       }
     },

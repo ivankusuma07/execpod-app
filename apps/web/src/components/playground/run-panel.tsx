@@ -42,6 +42,7 @@ export function RunPanel(p: {
   const signed = f.kind === "running" || f.kind === "success";
   const ran = f.kind === "success" || Boolean(job && ["completed", "failed", "timeout"].includes(job.status));
   const settled = f.kind === "success";
+  const waiting = f.kind === "running" && (job?.status ?? "queued") === "queued";
   const elapsed = f.kind === "running" ? ((now - f.startedAt) / 1000).toFixed(1) : null;
 
   type St = "todo" | "active" | "done";
@@ -57,7 +58,7 @@ export function RunPanel(p: {
       meta: signed || p.phase === "pending_signature" ? `upto ${p.maxUsdg}` : "",
     },
     {
-      label: "Running on a Runpod GPU",
+      label: waiting ? "Waiting for a Runpod GPU (not billed)" : "Running on a Runpod GPU",
       st: ran ? "done" : f.kind === "running" ? "active" : "todo",
       meta:
         ran && job?.duration_ms != null
