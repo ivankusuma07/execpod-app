@@ -130,7 +130,12 @@ export function RunPanel(p: {
       case "running":
         return {
           tone: "neutral",
-          text: "The job is queued or running. Settlement happens when it finishes.",
+          text:
+            job?.settlement_status === "settled"
+              ? "Payment settled. Recording the receipt on chain…"
+              : ran
+                ? "The job has finished. Settling the payment…"
+                : "The job is queued or running. Settlement happens when it finishes.",
         };
       case "error":
         return f.kind === "error"
@@ -186,7 +191,7 @@ export function RunPanel(p: {
       case "running":
         return (
           <Button disabled className="w-full">
-            Running…
+            {job?.settlement_status === "settled" ? "Recording receipt…" : ran ? "Settling…" : "Running…"}
           </Button>
         );
       case "success":

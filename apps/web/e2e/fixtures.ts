@@ -116,5 +116,14 @@ export const WRONG_NETWORK_WALLET = `(() => {
   };
 })();`;
 
+/** The same stub on ExecPod's testnet. It "signs" typed data with a constant, so the signature is never valid. */
+export const SIGNING_WALLET = WRONG_NETWORK_WALLET.replace(
+  'let chainId = "0x1";',
+  'let chainId = "0xb626";',
+).replace(
+  "switch (method) {",
+  'switch (method) { case "eth_signTypedData_v4": return "0x" + "11".repeat(64) + "1b";',
+);
+
 export const test = base;
 export { expect } from "@playwright/test";
