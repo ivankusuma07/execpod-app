@@ -42,6 +42,8 @@ contract Deploy is Script {
 
         string memory key = "deployment";
         vm.serializeUint(key, "chainId", block.chainid);
+        // On Arbitrum chains (Robinhood Chain included) block.number is the parent chain's block, not the L2
+        // block the indexer scans. Replace deployBlock with the registry tx's blockNumber from broadcast/ (README).
         vm.serializeUint(key, "deployBlock", block.number);
         vm.serializeAddress(key, "owner", owner);
         vm.serializeAddress(key, "relayer", relayer);

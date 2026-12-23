@@ -3,11 +3,12 @@ import type { PaymentRequired } from "@x402/core/types";
 import { verifyMessage, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { describe, expect, it, vi } from "vitest";
-import { hashBytes } from "@execpod/shared";
+import { ADDRESSES, hashBytes } from "@execpod/shared";
 import { ExecPodApiError, ExecPodClient, ExecPodSafetyError, type JobResponse } from "../src/index.js";
 
 const BASE = "http://api.test";
-const USDG = "0x1000000000000000000000000000000000000001";
+// The SDK pins the testnet USDG address and refuses any other payment asset.
+const USDG = ADDRESSES[46630].usdg!;
 const JOB = ("0x" + "ab".repeat(32)) as Hex;
 
 const templates = (over: Record<string, unknown> = {}) => ({

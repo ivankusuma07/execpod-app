@@ -31,6 +31,9 @@ export interface S3Options {
   secretAccessKey: string;
 }
 
+const ENSURE_BUCKET_ATTEMPTS = 15;
+const ENSURE_BUCKET_RETRY_MS = 2_000;
+
 export function s3Storage(o: S3Options): Storage {
   const mk = (endpoint: string) =>
     new S3Client({
@@ -47,11 +50,24 @@ export function s3Storage(o: S3Options): Storage {
   const pub = o.publicEndpoint ? mk(o.publicEndpoint) : s3;
   const Bucket = o.bucket;
   return {
+    // Runs at startup, possibly before the S3 gateway is ready (e.g. after a reboot) or alongside another
+    // instance, so an already-owned bucket counts as success and other errors are retried for ~30 s.
     async ensureBucket() {
-      try {
-        await s3.send(new HeadBucketCommand({ Bucket }));
-      } catch {
-        await s3.send(new CreateBucketCommand({ Bucket }));
+      for (let attempt = 1; ; attempt++) {
+        try {
+          await s3.send(new HeadBucketCommand({ Bucket }));
+          return;
+        } catch {
+          // Missing, or the gateway is not up yet: try to create it.
+        }
+        try {
+          await s3.send(new CreateBucketCommand({ Bucket }));
+          return;
+        } catch (err) {
+          if ((err as { name?: string }).name === "BucketAlreadyOwnedByYou") return;
+          if (attempt >= ENSURE_BUCKET_ATTEMPTS) throw err;
+          await new Promise((r) => setTimeout(r, ENSURE_BUCKET_RETRY_MS));
+        }
       }
     },
     async put(key, body, contentType) {

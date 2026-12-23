@@ -1,9 +1,10 @@
 import { encodePaymentRequiredHeader } from "@x402/core/http";
 import type { PaymentRequired } from "@x402/core/types";
-import { hashBytes } from "@execpod/shared";
+import { ADDRESSES, hashBytes } from "@execpod/shared";
 
 export const BASE = "http://api.test";
-export const USDG = "0x1000000000000000000000000000000000000001";
+// The SDK pins the testnet USDG address and refuses any other payment asset.
+export const USDG = ADDRESSES[46630].usdg!;
 export const JOB = "0x" + "ab".repeat(32);
 
 /** Minimal ExecPod API: templates, quote, 402 → 202 jobs flow, job reads. */

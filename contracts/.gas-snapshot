@@ -1,5 +1,5 @@
-DeployTest:test_deploysRegistryAndMockOnTestnet() (gas: 6617359)
-DeployTest:test_mainnetRegistryOnly() (gas: 4890137)
+DeployTest:test_deploysRegistryAndMockOnTestnet() (gas: 6619540)
+DeployTest:test_mainnetRegistryOnly() (gas: 4891108)
 DeployTest:test_refusesMockUsdgOnMainnet() (gas: 3977740)
 ExecPodReceiptRegistryTest:test_constructor_revertsOnZeroOwner() (gas: 157651)
 ExecPodReceiptRegistryTest:test_constructor_setsOwnerAndRelayer() (gas: 27128)
