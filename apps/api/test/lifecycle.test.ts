@@ -275,11 +275,20 @@ describe("waiting for a GPU", () => {
     const { json } = await submitPaid(h);
     const id = json.job_id as Hex;
     expect((await h.orchestrator.drive(id))!.state).toBe("queued");
-    t += 2 * 3600;
+    const view = async () =>
+      (await (await h.app.request(`/v1/jobs/${id}`)).json()) as { cancels_at: string | null };
+    // The time shown to the user is the time it really happens: still queued a second before.
+    const cancelsAt = Date.parse((await view()).cancels_at!) / 1000;
+    expect(cancelsAt).toBeGreaterThan(t);
+    t = cancelsAt - 1;
+    expect((await h.orchestrator.drive(id))!.state).toBe("queued");
+    expect(h.workers.cancel).not.toHaveBeenCalled();
+    t = cancelsAt;
     const job = await h.orchestrator.drive(id);
     expect(job).toMatchObject({ state: "not_charged", errorCode: "WORKER_DEADLINE_EXCEEDED" });
     expect(h.facilitator.settles).toHaveLength(0);
     expect(h.workers.cancel).toHaveBeenCalled();
+    expect((await view()).cancels_at).toBeNull();
   });
 });
 

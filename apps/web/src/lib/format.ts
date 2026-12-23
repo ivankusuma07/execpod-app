@@ -24,6 +24,16 @@ export function timeAgo(iso: string, now = Date.now()) {
   return `${Math.floor(s / 86400)} d ago`;
 }
 
+/** Elapsed time, e.g. "45 s" or "6 min 12 s". */
+export function elapsed(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+}
+
+/** Hour and minute in the viewer's own time zone. */
+export const localTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
 export function utcTime(iso: string) {
   const d = new Date(iso);
   return `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 19)} UTC`;

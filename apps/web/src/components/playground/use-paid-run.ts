@@ -48,7 +48,7 @@ type Flow =
   | { kind: "idle" }
   | { kind: "tx"; what: "approve" | "faucet"; hash?: Hex }
   | { kind: "signing" }
-  | { kind: "running"; jobId: Hex; job: JobResponse | null; startedAt: number }
+  | { kind: "running"; jobId: Hex; job: JobResponse | null; queuedAt: number; runningAt: number | null }
   | { kind: "success"; job: JobResponse; output: Output; signed: boolean }
   | { kind: "error"; code: string; message: string; jobId?: Hex };
 
@@ -183,8 +183,10 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
         } catch {
           /* storage disabled */
         }
-        const startedAt = Date.now();
-        setFlow({ kind: "running", jobId, job: null, startedAt });
+        const queuedAt = Date.now();
+        // Timed here, not from started_at: the API only learns that from the worker when the job ends.
+        let runningAt: number | null = null;
+        setFlow({ kind: "running", jobId, job: null, queuedAt, runningAt });
         for (;;) {
           if (!alive.current) return;
           const job = await client.getJob(jobId, { accessToken: created.access_token });
@@ -207,8 +209,9 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
               );
             return;
           }
-          setFlow({ kind: "running", jobId, job, startedAt });
-          if (Date.now() - startedAt > MAX_WAIT_MS)
+          if (job.status !== "queued") runningAt ??= Date.now();
+          setFlow({ kind: "running", jobId, job, queuedAt, runningAt });
+          if (Date.now() - queuedAt > MAX_WAIT_MS)
             throw new Error("Still running after 35 min; check the receipt page later.");
           await new Promise((res) => setTimeout(res, POLL_MS));
         }

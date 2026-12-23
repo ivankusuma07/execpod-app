@@ -11,6 +11,7 @@ import {
 import type { JobRow } from "../db/schema.js";
 import { accessTokenHash, hmacEqual } from "../lib/crypto.js";
 import type { Storage } from "../lib/storage.js";
+import { giveUpAtSec } from "./orchestrator.js";
 
 export const OUTPUT_URL_TTL_SEC = 24 * 3600;
 const SIGNATURE_WINDOW_SEC = 300;
@@ -78,6 +79,10 @@ export async function jobView(
     created_at: job.createdAt.toISOString(),
     started_at: iso(job.startedAt),
     finished_at: iso(job.finishedAt),
+    cancels_at:
+      state === "queued" || state === "running"
+        ? new Date(giveUpAtSec(job.permit2Deadline) * 1000).toISOString()
+        : null,
   };
   // Output is released only after settlement succeeded (Section 6.3), and only to the requester.
   if (opts.includeOutput && settled && job.outputRef) {

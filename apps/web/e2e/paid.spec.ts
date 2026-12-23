@@ -43,14 +43,21 @@ const job = (receipt: "pending" | "recorded", origin: string) => ({
 });
 
 /** Mocked API, chain and wallet: nothing is signed for real and nothing can move funds. */
-async function startPaidJob(page: Page, receipt: () => "pending" | "recorded") {
+async function startPaidJob(
+  page: Page,
+  receipt: () => "pending" | "recorded",
+  overrides: () => Record<string, unknown> = () => ({}),
+) {
   await page.addInitScript(SIGNING_WALLET);
   await apiEmpty(page);
   await page.route(/\/v1\/jobs/, async (route) => {
     const req = route.request();
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (req.method() === "GET")
-      return route.fulfill({ json: job(receipt(), new URL(req.url()).origin), headers: cors });
+      return route.fulfill({
+        json: { ...job(receipt(), new URL(req.url()).origin), ...overrides() },
+        headers: cors,
+      });
     if (!req.headers()["payment-signature"]) {
       // The SDK reads the requirements from the body when the PAYMENT-REQUIRED header is absent.
       const pr = {
@@ -148,4 +155,85 @@ test("a failed output download does not hide that the job is paid and done", asy
   await expect(result).toContainText("Job completed and settled");
   await expect(result.getByTestId("output-status")).toContainText("could not be downloaded");
   await expect(result.getByRole("link", { name: /View receipt/ })).toBeVisible();
+});
+
+/** What the API returns before a job has a result. */
+const unfinished = {
+  settlement_status: "pending",
+  receipt_status: "pending",
+  duration_sec: null,
+  duration_ms: null,
+  load_ms: null,
+  run_ms: null,
+  cost_usdg: null,
+  cost_base_units: null,
+  output_url: null,
+  output_hash: null,
+  payment_tx: null,
+  started_at: null,
+  finished_at: null,
+};
+
+test("waiting for a GPU says it is free, how long it has been and when the job is cancelled", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const cancelsAt = new Date(Date.now() + 22 * 60_000);
+  let status = "queued";
+  const panel = await startPaidJob(
+    page,
+    () => "pending",
+    () => ({ ...unfinished, status, cancels_at: cancelsAt.toISOString() }),
+  );
+  const notice = page.getByTestId("run-notice");
+  const time = await page.evaluate(
+    (t) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    cancelsAt.toISOString(),
+  );
+  await expect(notice).toContainText("Your job is in line for a GPU. Waiting is free");
+  await expect(notice).toContainText(`not finished by ${time}, it is cancelled and you pay nothing`);
+  await expect(panel.getByRole("button", { name: "Waiting for a GPU…" })).toBeDisabled();
+
+  await page.clock.fastForward(6 * 60_000);
+  await expect(notice).toContainText("Still waiting: getting a GPU from Runpod is taking longer");
+  await expect(panel).toContainText(/waited 6 min \d+ s/);
+
+  // Time in the queue is not counted as running time.
+  status = "running";
+  await page.clock.runFor(3_000);
+  await expect(notice).toContainText("The job is running on a GPU");
+  await expect(panel).toContainText(/running · \d+ s/);
+  await expect(panel).not.toContainText("waited");
+});
+
+test("an API without a cancel time still gets a clear waiting message", async ({ page }) => {
+  await startPaidJob(
+    page,
+    () => "pending",
+    () => ({ ...unfinished, status: "queued" }),
+  );
+  const notice = page.getByTestId("run-notice");
+  await expect(notice).toContainText("Waiting is free; only GPU time is charged.");
+  await expect(notice).not.toContainText("cancelled");
+});
+
+test("a job cancelled for lack of a GPU says so in plain words and was not charged", async ({ page }) => {
+  await startPaidJob(
+    page,
+    () => "pending",
+    () => ({
+      ...unfinished,
+      status: "failed",
+      settlement_status: "not_charged",
+      receipt_status: "not_applicable",
+      cost_usdg: "0.0",
+      cost_base_units: "0",
+      error: { code: "WORKER_DEADLINE_EXCEEDED", message: "WORKER_DEADLINE_EXCEEDED" },
+      cancels_at: null,
+    }),
+  );
+  const result = page.getByTestId("run-result");
+  await expect(result).toContainText("Job failed · not charged");
+  await expect(result).toContainText("usually because no GPU was free");
+  await expect(result).not.toContainText("WORKER_DEADLINE_EXCEEDED");
 });
