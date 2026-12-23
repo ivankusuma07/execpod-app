@@ -1,6 +1,7 @@
 import { enabledModels, TEMPLATE_IDS, TEMPLATES } from "@execpod/shared/templates";
 import Image from "next/image";
 import { HeroPreview } from "@/components/landing/hero-preview";
+import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { Telemetry } from "@/components/landing/telemetry";
 import { LinkButton } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -12,7 +13,7 @@ import { EXAMPLE } from "@/lib/examples";
 import { formatInt } from "@/lib/format";
 import { gpuDetail, gpuLabel } from "@execpod/shared/gpus";
 
-/** Scroll-reveal classes (globals.css); i staggers cards that enter the viewport together. */
+/** Scroll-reveal classes (globals.css, played by ScrollReveal); i staggers cards in the same row. */
 const reveal = (i = 0) => `reveal reveal-d${i % 4}`;
 
 // Section 13 copy is used verbatim; numbers come from templates.json and the pricing code.
@@ -217,6 +218,8 @@ export default function Landing() {
           ))}
         </div>
       </div>
+
+      <ScrollReveal />
 
       {/* HOW IT WORKS */}
       <section aria-labelledby="how" className="mx-auto max-w-[1240px] px-6 pt-28">
