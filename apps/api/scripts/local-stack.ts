@@ -101,7 +101,8 @@ function simulatedWorkers(): WorkerClient {
     async poll(callId): Promise<CallOutcome> {
       const c = calls.get(callId);
       if (!c) return { kind: "error", error: "unknown call", retryable: false };
-      if (Date.now() - c.at < 3_000) return { kind: "pending" };
+      const age = Date.now() - c.at;
+      if (age < 3_000) return { kind: "pending", started: age >= 1_000 };
       // The simulator reads inline inputs only (up to 6 MiB); a URL input fails as infra ($0).
       if (typeof c.job.input_b64 !== "string")
         return { kind: "error", error: "SIMULATOR_INLINE_ONLY", retryable: false };

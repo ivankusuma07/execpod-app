@@ -9,7 +9,7 @@ pre-signed PUT URL the worker may overwrite; templates that need it are skipped 
 
 For each template it runs one call per size, in order, with the template's default params; the first
 call's load_ms is taken as the cold-load sample (a cold worker is not guaranteed, so check the endpoint
-has scaled to zero first). Then it fits run_ms = overhead + per_item_ms × items (see fit()).
+has scaled to zero first). Then it fits run_ms = overhead_ms + per_item_ms × items (see fit()).
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import math
 import os
 import secrets
 import time
@@ -125,15 +126,18 @@ def fit(samples: list[dict]) -> dict:
 
     The benchmark inputs grow tokens in lockstep with items, so the two cannot be told apart: fitting
     both makes a near-singular system and wild coefficients (a 70 s per-row light-finetune fit). Fit
-    run_ms = overhead + per_item_ms × items instead, and fold the fixed per-job overhead (engine
-    warm-up, trainer setup) into load_ms, since the quote has no separate overhead term.
+    run_ms = overhead_ms + per_item_ms × items instead.
+
+    An AMPERE_24 worker can land on an L4, A5000 or 3090, and an estimate that is too low misleads the
+    customer more than one that is too high. So take the slowest cold load, and the smallest overhead
+    that leaves no sample under-quoted.
     """
     items = np.array([s["items"] for s in samples], dtype=float)
     run = np.array([s["run_ms"] for s in samples], dtype=float)
-    slope, overhead = np.polyfit(items, run, 1)
-    slope, overhead = max(0.0, float(slope)), max(0.0, float(overhead))
+    slope = max(0.0, float(np.polyfit(items, run, 1)[0]))
     return {
-        "load_ms": int(max(s["load_ms"] for s in samples) + round(overhead)),
+        "load_ms": max(s["load_ms"] for s in samples),
+        "overhead_ms": max(0, math.ceil(float(np.max(run - slope * items)))),
         "per_item_ms": round(slope, 4),
         "per_token_ms": 0.0,
     }
@@ -146,6 +150,7 @@ def write(results: dict[str, dict]) -> None:
         data["templates"][tid]["quote"] = {
             "measured": True,
             "load_ms": res["load_ms"],
+            "overhead_ms": res["overhead_ms"],
             "per_item_ms": res["per_item_ms"],
             "per_token_ms": res["per_token_ms"],
         }
@@ -164,8 +169,8 @@ def write(results: dict[str, dict]) -> None:
                 f"| {s['items']} | {s['tokens']} | {s['load_ms']} | {s['run_ms']} | {s['duration_ms']} |"
             )
         lines.append(
-            f"\nFitted: load_ms = {res['load_ms']}, per_item_ms = {res['per_item_ms']}, "
-            f"per_token_ms = {res['per_token_ms']}\n"
+            f"\nFitted: load_ms = {res['load_ms']}, overhead_ms = {res['overhead_ms']}, "
+            f"per_item_ms = {res['per_item_ms']}, per_token_ms = {res['per_token_ms']}\n"
         )
     (HERE / "benchmarks.md").write_text("\n".join(lines), encoding="utf-8")
 

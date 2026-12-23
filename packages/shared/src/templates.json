@@ -29,7 +29,13 @@
         "top_p": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "default": 1 },
         "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "default": 0 }
       },
-      "quote": { "measured": true, "load_ms": 94264, "per_item_ms": 22.9762, "per_token_ms": 0 }
+      "quote": {
+        "measured": true,
+        "load_ms": 93457,
+        "overhead_ms": 820,
+        "per_item_ms": 22.9762,
+        "per_token_ms": 0
+      }
     },
     "embedding": {
       "version": "1.0.0",
@@ -51,7 +57,13 @@
         "normalize": { "type": "boolean", "default": true },
         "output_format": { "type": "string", "enum": ["json", "npy"], "default": "json" }
       },
-      "quote": { "measured": true, "load_ms": 14706, "per_item_ms": 0.884, "per_token_ms": 0 }
+      "quote": {
+        "measured": true,
+        "load_ms": 14418,
+        "overhead_ms": 353,
+        "per_item_ms": 0.884,
+        "per_token_ms": 0
+      }
     },
     "light-finetune": {
       "version": "1.0.0",
@@ -76,7 +88,13 @@
         "max_seq_len": { "type": "integer", "minimum": 16, "maximum": 1024, "default": 512 },
         "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647, "default": 0 }
       },
-      "quote": { "measured": true, "load_ms": 15991, "per_item_ms": 14.9524, "per_token_ms": 0 }
+      "quote": {
+        "measured": true,
+        "load_ms": 17225,
+        "overhead_ms": 3070,
+        "per_item_ms": 15.1462,
+        "per_token_ms": 0
+      }
     }
   }
 }

@@ -69,8 +69,18 @@ describe("runpodWorkers", () => {
         { kind: "error", error: "CANCELLED", retryable: false },
       ],
       [{ status: 404 }, { kind: "error", error: "NOT_FOUND", retryable: false }],
-      [{ status: 200, body: { status: "IN_QUEUE" } }, { kind: "pending" }],
-      [{ status: 502, body: { error: "bad gateway" } }, { kind: "pending" }],
+      [
+        { status: 200, body: { status: "IN_QUEUE" } },
+        { kind: "pending", started: false },
+      ],
+      [
+        { status: 200, body: { status: "IN_PROGRESS" } },
+        { kind: "pending", started: true },
+      ],
+      [
+        { status: 502, body: { error: "bad gateway" } },
+        { kind: "pending", started: false },
+      ],
     ];
     for (const [res, want] of cases) {
       const { workers } = fakeRunpod([res]);
@@ -88,6 +98,19 @@ describe("runpodWorkers", () => {
     expect(calls.map((c) => c.url)).toEqual(
       Array(3).fill("https://api.runpod.ai/v2/ep4embed01/status/job-abc-1"),
     );
+  });
+
+  it("untilStarted returns as soon as a worker picks the job up", async () => {
+    const { calls, workers } = fakeRunpod([
+      { status: 200, body: { status: "IN_QUEUE" } },
+      { status: 200, body: { status: "IN_PROGRESS" } },
+      { status: 200, body: { status: "COMPLETED", output: "r" } },
+    ]);
+    expect(await workers.poll("ep4embed01:job-abc-1", 60_000, { untilStarted: true })).toEqual({
+      kind: "pending",
+      started: true,
+    });
+    expect(calls).toHaveLength(2);
   });
 
   it("rejects malformed call ids instead of building URLs from them", async () => {

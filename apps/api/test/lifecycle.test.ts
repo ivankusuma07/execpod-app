@@ -242,7 +242,7 @@ describe("settlement and receipt retries", () => {
     let t = Math.floor(Date.now() / 1000);
     const h = harness();
     (h.orchestrator as unknown as { now: () => number }).now = () => t;
-    h.workers.respond(() => ({ kind: "pending" }));
+    h.workers.respond(() => ({ kind: "pending", started: true }));
     const { json } = await submitPaid(h);
     const id = json.job_id as Hex;
     await h.orchestrator.drive(id, 3);
@@ -250,6 +250,35 @@ describe("settlement and receipt retries", () => {
     t += 2 * 3600;
     const job = await h.orchestrator.drive(id);
     expect(job).toMatchObject({ state: "not_charged", errorCode: "WORKER_DEADLINE_EXCEEDED" });
+    expect(h.workers.cancel).toHaveBeenCalled();
+  });
+});
+
+describe("waiting for a GPU", () => {
+  it("stays queued until a worker picks the job up, then runs and settles", async () => {
+    const h = harness();
+    const { json } = await submitPaid(h);
+    const id = json.job_id as Hex;
+    h.workers.respond(() => ({ kind: "pending", started: false }));
+    for (let i = 0; i < 2; i++) expect((await h.orchestrator.drive(id))!.state).toBe("queued");
+    h.workers.respond(() => ({ kind: "pending", started: true }));
+    expect((await h.orchestrator.drive(id))!.state).toBe("running");
+    h.workers.respond((j) => ({ kind: "done", result: okResult(j) }));
+    expect((await h.orchestrator.drive(id))!.state).toBe("receipt_recorded");
+  });
+
+  it("a job no worker ever picks up is given up on and charged $0", async () => {
+    let t = Math.floor(Date.now() / 1000);
+    const h = harness();
+    (h.orchestrator as unknown as { now: () => number }).now = () => t;
+    h.workers.respond(() => ({ kind: "pending", started: false }));
+    const { json } = await submitPaid(h);
+    const id = json.job_id as Hex;
+    expect((await h.orchestrator.drive(id))!.state).toBe("queued");
+    t += 2 * 3600;
+    const job = await h.orchestrator.drive(id);
+    expect(job).toMatchObject({ state: "not_charged", errorCode: "WORKER_DEADLINE_EXCEEDED" });
+    expect(h.facilitator.settles).toHaveLength(0);
     expect(h.workers.cancel).toHaveBeenCalled();
   });
 });
