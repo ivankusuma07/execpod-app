@@ -66,12 +66,17 @@ Scripts in `deploy/ops/`, installed to `/opt/execpod/ops/`, scheduled by `/etc/c
 
 | Script | When | What |
 |---|---|---|
-| `backup.sh` | 03:15 UTC daily | `pg_dump` (checked with `pg_restore -l`) to `/var/backups/execpod/db/`, plus an rclone mirror of the S3 bucket to `files/current/`. Changed or deleted objects move to `files/changed/<timestamp>/`. Keeps 14 days. Log: `/var/log/execpod/backup.log`. |
-| `restore-test.sh` | by hand | Restores the newest dump into a throwaway Postgres with no network and prints the table and job counts. |
+| `backup.sh` | 03:15 UTC daily | `pg_dump` (checked with `pg_restore -l`) to `/var/backups/execpod/db/`, plus an rclone mirror of the S3 bucket to `files/current/`. Changed or deleted objects move to `files/changed/<timestamp>/`. Keeps 14 days. Then copies both to the private R2 bucket `execpod-backups`, checks the copy, and keeps 14 days of history there too. Log: `/var/log/execpod/backup.log`. |
+| `restore-test.sh` | by hand | Restores the newest dump into a throwaway Postgres with no network and prints the table and job counts. `--r2` uses the newest dump in R2 instead of the local one. |
+| `set-r2-keys.sh` | by hand | Asks for the R2 keys without showing them and writes `ops/r2.env` (root only). Run it again to replace the keys. |
 | `health.sh` | every 5 min | Checks that containers are running, API and facilitator health, the files gateway (expects 403), facilitator/relayer gas (`MIN_GAS_WEI`), disk use under 85%, and a backup in the last 26 h. Writes one line to `/var/log/execpod/health.log`, plus `ALERT`/`RECOVERED` lines when the state changes. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `ops/health.env` to also get those messages on Telegram. |
 
 `health.env` holds public values only; copy it from `health.env.example`. The backup container gets only the
 S3 keys, never the wallet keys in `.env`.
 
-**Backups are still on the same server.** Before mainnet, copy `/var/backups/execpod` off it every night
-(for example with rclone to R2 or B2), and run `restore-test.sh` after any Postgres upgrade.
+`r2.env` holds one token per bucket, each with Object Read & Write on its own bucket only. If the R2 copy fails,
+the backup does not count as done and `health.sh` alerts once the last good one is 26 h old. Run
+`restore-test.sh --r2` after any Postgres upgrade.
+
+To restore after losing the server: download the newest `db/execpod-*.dump` and `files/current/` from the bucket,
+`pg_restore` the dump into an empty `execpod` database, and copy the files into the S3 bucket.
