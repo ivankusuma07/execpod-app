@@ -2,7 +2,7 @@
 
 import { enabledModels, TEMPLATE_IDS, TEMPLATES, type TemplateId } from "@execpod/shared/templates";
 import { formatUsdg, isUsdgString, parseUsdg } from "@execpod/shared/money";
-import { pricePerSecBase } from "@execpod/shared/pricing";
+import { DEFAULT_JOB_FEE_BASE, pricePerSecBase } from "@execpod/shared/pricing";
 import { quoteResponseSchema } from "@execpod/shared/schemas/api";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
@@ -63,6 +63,7 @@ function localInfo(id: TemplateId): TemplateInfo {
     gpu_type: t.gpu_type,
     price_per_sec_usdg: formatUsdg(p),
     price_per_sec_base_units: p.toString(),
+    job_fee_usdg: formatUsdg(DEFAULT_JOB_FEE_BASE),
     hard_cap_sec: t.hard_cap_sec,
     min_timeout_sec: t.min_timeout_sec,
     max_input_bytes: t.max_input_bytes,
@@ -180,6 +181,8 @@ export function Playground() {
     },
   });
   const stale = quoteKey !== live;
+  const jobFee = quote.data?.job_fee_usdg ?? info.job_fee_usdg ?? "0";
+  const hasFee = Number(jobFee) > 0;
   const q = formOk && !stale ? quote.data : quote.data && formOk ? quote.data : undefined;
 
   const usdg = (templates.data?.usdg_address as Address | null | undefined) ?? env.usdg;
@@ -453,7 +456,8 @@ export function Playground() {
             </div>
             <p className="m-0 -mt-3 text-[13px] leading-normal text-muted">
               Your wallet signs <b className="font-semibold text-ink">max_usdg</b> as a ceiling. You are
-              charged only for metered seconds, and the unused amount is never charged.
+              charged for metered seconds{hasFee ? ` plus a flat ${jobFee} USDG per job` : ""}, and the unused
+              amount is never charged. Failed jobs cost nothing.
             </p>
             {/* At the bottom so that, when it appears after the templates request fails, nothing above it moves (CLS). */}
             {apiDown ? (
@@ -520,6 +524,7 @@ export function Playground() {
                   [
                     ["GPU", gpuLabel(info.gpu_type)],
                     ["Price per second", `${q?.price_per_sec_usdg ?? info.price_per_sec_usdg} USDG`],
+                    ...(hasFee ? [["Flat fee per job", `${jobFee} USDG`] as const] : []),
                     ["Model load (billed)", q ? `${q.estimated_load_sec} s` : "—"],
                     ["Run", q ? `${q.estimated_run_sec} s` : "—"],
                     ["Effective timeout", q ? `${q.effective_timeout_sec} s` : "—"],

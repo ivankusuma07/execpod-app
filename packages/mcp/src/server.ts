@@ -157,7 +157,7 @@ export function createServer(d: ServerDeps): McpServer {
     {
       title: "List ExecPod templates",
       description:
-        "The three locked GPU templates with per-second USDG prices, caps, allowed models and parameter schemas.",
+        "The three locked GPU templates with per-second USDG prices, the flat per-job fee, caps, allowed models and parameter schemas.",
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async () => {
@@ -212,7 +212,7 @@ export function createServer(d: ServerDeps): McpServer {
       {
         title: "Run a paid GPU job",
         description:
-          "Pays in USDG via x402 upto: signs a Permit2 authorization for max_usdg (the hard ceiling); only the metered GPU time is settled and infrastructure failures cost $0. Refused above MAX_JOB_USDG or the rolling 24h DAILY_CAP_USDG.",
+          "Pays in USDG via x402 upto: signs a Permit2 authorization for max_usdg (the hard ceiling); only the metered GPU time plus a flat per-job fee is settled, never above the ceiling, and infrastructure failures cost $0. Refused above MAX_JOB_USDG or the rolling 24h DAILY_CAP_USDG.",
         inputSchema: {
           ...inputFields,
           max_usdg: z

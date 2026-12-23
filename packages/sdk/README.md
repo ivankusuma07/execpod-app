@@ -2,7 +2,8 @@
 
 TypeScript client for ExecPod: run one of three locked GPU templates (batch inference, embeddings, light LoRA
 fine-tune) and pay per GPU-second in USDG on Robinhood Chain via x402 `upto`. You sign a Permit2 authorization for a
-**ceiling** (`maxUsdg`); after the job, only the metered cost (≤ ceiling) is settled. Infrastructure failures cost $0.
+**ceiling** (`maxUsdg`); after the job, only the metered cost (GPU seconds plus a flat fee per
+job, never above the ceiling) is settled. Infrastructure failures cost $0.
 Every paid job gets an on-chain receipt you can verify.
 
 > The receipt registry is **unaudited** and holds zero funds. A receipt shows what ExecPod's relayer recorded and links

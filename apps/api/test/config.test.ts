@@ -33,4 +33,10 @@ describe("config", () => {
     );
     expect(loadConfig(base).REGISTRY_DEPLOY_BLOCK).toBe(0n);
   });
+
+  it("charges the 0.015 USDG job fee unless told otherwise, and rejects a malformed one", () => {
+    expect(loadConfig(base).MIN_JOB_FEE_USDG).toBe("0.015");
+    expect(loadConfig({ ...base, MIN_JOB_FEE_USDG: "0" }).MIN_JOB_FEE_USDG).toBe("0");
+    expect(() => loadConfig({ ...base, MIN_JOB_FEE_USDG: "1.5c" })).toThrow(/MIN_JOB_FEE_USDG/);
+  });
 });

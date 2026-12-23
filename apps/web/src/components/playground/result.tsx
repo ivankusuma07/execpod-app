@@ -168,6 +168,7 @@ export function ResultPanel({ job, output }: { job: JobResponse; output: Output 
             {job.load_ms != null ? <span>model load {formatInt(job.load_ms)} ms</span> : null}
             {job.run_ms != null ? <span>run {formatInt(job.run_ms)} ms</span> : null}
             {job.duration_ms != null ? <span>billed {formatInt(job.duration_ms)} ms</span> : null}
+            {Number(job.job_fee_usdg ?? 0) > 0 ? <span>includes {job.job_fee_usdg} USDG job fee</span> : null}
           </div>
           <div className="border-b border-green-line">
             <Preview job={job} output={output} />

@@ -2,7 +2,7 @@
 
 MCP server (stdio) that lets an agent quote, run and verify ExecPod GPU jobs: three locked templates, paid per GPU-second
 in USDG on Robinhood Chain via x402 `upto`. The agent signs a Permit2 authorization for a **ceiling**; only the metered cost
-is settled, and infrastructure failures cost $0.
+(GPU seconds plus a flat fee per job) is settled, and infrastructure failures cost $0.
 
 > The receipt registry is **unaudited** and holds zero funds. A receipt records what ExecPod's relayer attested and links
 > the USDG payment. It does not prove the computation was correct.
@@ -11,7 +11,7 @@ is settled, and infrastructure failures cost $0.
 
 | Tool | Wallet | What it does |
 |---|---|---|
-| `list_templates` | no | Templates, per-second prices, caps, allowed models, parameter schemas, and this server's mode and caps |
+| `list_templates` | no | Templates, per-second prices, flat job fee, caps, allowed models, parameter schemas, and this server's mode and caps |
 | `quote_job` | no | Estimated and worst-case cost and effective timeout (`input` or `input_path`) |
 | `run_job` | **yes** | Pays and runs. Returns `job_id`, cost and the output when `wait` (default) |
 | `get_job_result` | no (yes for private output) | Status, cost, hashes, payment and receipt tx. Output inline or written to `save_to` |

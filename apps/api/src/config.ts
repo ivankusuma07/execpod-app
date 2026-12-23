@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addressSchema } from "@execpod/shared";
+import { addressSchema, DEFAULT_JOB_FEE_BASE, formatUsdg, isUsdgString } from "@execpod/shared";
 
 const bool = z.enum(["true", "false"]).transform((v) => v === "true");
 const hexKey = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
@@ -31,7 +31,11 @@ export const configSchema = z
     USDG_ADDRESS: addressSchema,
     REVENUE_WALLET_ADDRESS: addressSchema,
     PRICE_MARKUP_BPS: z.coerce.number().int().min(0).default(1000),
-    MIN_JOB_FEE_USDG: z.string().default("0"),
+    /** Flat fee added to every charged job. */
+    MIN_JOB_FEE_USDG: z
+      .string()
+      .refine(isUsdgString, "expected a USDG amount like 0.015")
+      .default(formatUsdg(DEFAULT_JOB_FEE_BASE)),
     // Receipts
     RECEIPT_REGISTRY_ADDRESS: addressSchema.optional(),
     REGISTRY_DEPLOY_BLOCK: z.coerce.bigint().default(0n),

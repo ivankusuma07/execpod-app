@@ -2,6 +2,11 @@ import { GPU_RATES_MICRO, type GpuType, type TemplateSpec } from "./templates.js
 
 export const DEFAULT_MARKUP_BPS = 1000;
 export const MIN_BILLABLE_MS = 1000;
+/**
+ * Flat fee added to every charged job (0.015 USDG). It pays for the two transactions ExecPod sends per job,
+ * the settlement and the receipt, which cost more than a short job's GPU time. Jobs charged $0 pay no fee.
+ */
+export const DEFAULT_JOB_FEE_BASE = 15_000n;
 
 const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
 

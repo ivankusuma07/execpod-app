@@ -35,6 +35,7 @@ import {
   mockUsdgAbi,
   receiptRegistryAbi,
   type WorkerResult,
+  DEFAULT_JOB_FEE_BASE,
 } from "@execpod/shared";
 import { createApp as createFacilitatorApp } from "../../facilitator/src/app.js";
 import { memoryLock } from "../../facilitator/src/lock.js";
@@ -313,7 +314,7 @@ async function main() {
       payTo: revenue,
       registry,
       markupBps: 1000,
-      minJobFeeBase: 0n,
+      minJobFeeBase: DEFAULT_JOB_FEE_BASE,
       apiSecret: "local-stack-".padEnd(40, "x"),
       jobsEnabled: true,
       maxConcurrency: 10,

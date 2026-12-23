@@ -7,9 +7,11 @@ test("read-only quote without a wallet", async ({ page }) => {
       quotes.push(route.request().postDataJSON());
   });
   await page.goto("/playground");
-  await expect(page.getByTestId("quote-est")).toHaveText("≈ 0.010327");
+  await expect(page.getByTestId("quote-est")).toHaveText("≈ 0.025442");
   await expect(page.getByTestId("run-panel")).toHaveAttribute("data-phase", "disconnected");
   const body = quotes.at(-1) as Record<string, unknown>;
+  await expect(page.getByTestId("quote")).toContainText("Flat fee per job");
+  await expect(page.getByTestId("quote")).toContainText("0.015 USDG");
   expect(body.template_id).toBe("batch-inference");
   expect(body.max_usdg).toBe("0.50");
   expect(typeof body.input).toBe("string");
@@ -21,7 +23,7 @@ test("quotes are debounced while typing", async ({ page }) => {
     if (path === "/v1/quote" && route.request().method() === "POST") calls++;
   });
   await page.goto("/playground");
-  await expect(page.getByTestId("quote-est")).toHaveText("≈ 0.010327");
+  await expect(page.getByTestId("quote-est")).toHaveText("≈ 0.025442");
   const before = calls;
   await page.getByLabel("max_usdg").pressSequentially("123", { delay: 50 });
   await expect(page.getByText("up to date")).toBeVisible();
