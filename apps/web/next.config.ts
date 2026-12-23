@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 
 const apiOrigin = originOf(process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8787");
 const rpcOrigin = originOf(process.env.NEXT_PUBLIC_RPC_URL ?? "");
-const filesOrigin = originOf(process.env.NEXT_PUBLIC_FILES_ORIGIN ?? "");
+// May list several, separated by commas, so files stay reachable while storage moves between hosts.
+const filesOrigins = (process.env.NEXT_PUBLIC_FILES_ORIGIN ?? "").split(",").map((o) => originOf(o.trim()));
 const dev = process.env.NODE_ENV !== "production";
 
 function originOf(url: string): string {
@@ -28,7 +29,7 @@ const csp = [
     "connect-src 'self'",
     apiOrigin,
     rpcOrigin,
-    filesOrigin,
+    ...filesOrigins,
     "https://rpc.mainnet.chain.robinhood.com",
     "https://rpc.testnet.chain.robinhood.com",
     "https://*.walletconnect.com",

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Nightly ExecPod backup, run as root by /etc/cron.d/execpod:
 #   1. Postgres: pg_dump in custom format, checked by listing its contents before it is kept.
-#   2. Stored files: the S3 bucket mirrored over the S3 API with rclone; objects that later change or
+#   2. Stored files: the bucket the API uses (R2 if .env has R2_ENDPOINT, else s3) mirrored with rclone; objects that later change or
 #      disappear move to a dated folder, so 14 days of history are kept.
 #   3. If ops/r2.env holds R2 keys, both are copied to a private Cloudflare R2 bucket. A failed copy fails the
 #      backup, so last-success goes stale and health.sh raises the alert. Without keys, backups stay here.
@@ -26,12 +26,21 @@ log "db ok $(du -h "$out" | cut -f1) $out"
 # Only the two storage keys go to the rclone container, never the wallet keys in .env.
 keys=$(mktemp)
 trap 'rm -f "$keys"' EXIT
-grep -E '^(S3_ACCESS_KEY_ID|S3_SECRET_ACCESS_KEY|S3_BUCKET)=' "$ENV_FILE" >"$keys"
+if grep -q '^R2_ENDPOINT=.' "$ENV_FILE"; then
+  sed -n 's/^R2_ENDPOINT=/RCLONE_CONFIG_SRC_ENDPOINT=/p
+    s/^R2_FILES_ACCESS_KEY_ID=/RCLONE_CONFIG_SRC_ACCESS_KEY_ID=/p
+    s/^R2_FILES_SECRET_ACCESS_KEY=/RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY=/p' "$ENV_FILE" >"$keys"
+  printf '%s\n' RCLONE_CONFIG_SRC_PROVIDER=Cloudflare RCLONE_CONFIG_SRC_REGION=auto >>"$keys"
+else
+  sed -n 's/^S3_ACCESS_KEY_ID=/RCLONE_CONFIG_SRC_ACCESS_KEY_ID=/p
+    s/^S3_SECRET_ACCESS_KEY=/RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY=/p' "$ENV_FILE" >"$keys"
+  printf '%s\n' RCLONE_CONFIG_SRC_PROVIDER=SeaweedFS RCLONE_CONFIG_SRC_REGION=us-east-1 \
+    RCLONE_CONFIG_SRC_ENDPOINT=http://s3:9000 >>"$keys"
+fi
+grep '^S3_BUCKET=' "$ENV_FILE" >>"$keys"
 docker run --rm --network execpod_internal --env-file "$keys" \
   -v "$DIR/files:/backup" --entrypoint sh "$RCLONE_IMAGE" -c '
-    export RCLONE_CONFIG_SRC_TYPE=s3 RCLONE_CONFIG_SRC_PROVIDER=SeaweedFS \
-      RCLONE_CONFIG_SRC_ENDPOINT=http://s3:9000 RCLONE_CONFIG_SRC_REGION=us-east-1 \
-      RCLONE_CONFIG_SRC_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID" RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
+    export RCLONE_CONFIG_SRC_TYPE=s3 RCLONE_CONFIG_SRC_NO_CHECK_BUCKET=true
     rclone sync "src:$S3_BUCKET" /backup/current --backup-dir "/backup/changed/'"$ts"'" --stats-one-line -q'
 log "files ok $(du -sh "$DIR/files/current" | cut -f1) mirrored"
 

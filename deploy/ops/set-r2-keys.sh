@@ -1,8 +1,10 @@
 #!/bin/bash
 # Asks for the Cloudflare R2 keys (typing is hidden) and saves them to ops/r2.env, readable by root only.
+# If the API keeps its job files in R2 (.env has R2_ENDPOINT), it also gets the new files key and restarts.
 set -eu
 umask 077
-f=${R2_ENV:-/opt/execpod/ops/r2.env}
+app=/opt/execpod
+f=${R2_ENV:-$app/ops/r2.env}
 endpoint=$(grep '^R2_ENDPOINT=' "$f")
 ask() { # name, label, length
   local v
@@ -23,3 +25,4 @@ ask R2_FILES_ACCESS_KEY_ID "execpod-files token, Access Key ID" 32
 ask R2_FILES_SECRET_ACCESS_KEY "execpod-files token, Secret Access Key" 64
 mv "$f.new" "$f"
 echo "Saved."
+if grep -q '^R2_ENDPOINT=.' "$app/.env"; then "$app/ops/use-r2-files.sh"; fi
