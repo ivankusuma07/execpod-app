@@ -1,6 +1,7 @@
 import { enabledModels, TEMPLATE_IDS, TEMPLATES } from "@execpod/shared/templates";
 import Image from "next/image";
 import { HeroPreview } from "@/components/landing/hero-preview";
+import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { Telemetry } from "@/components/landing/telemetry";
 import { LinkButton } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -11,6 +12,9 @@ import { env, MCP_PACKAGE } from "@/lib/env";
 import { EXAMPLE } from "@/lib/examples";
 import { formatInt } from "@/lib/format";
 import { gpuDetail, gpuLabel } from "@execpod/shared/gpus";
+
+/** Scroll-reveal classes (globals.css, played by ScrollReveal); i staggers cards in the same row. */
+const reveal = (i = 0) => `reveal reveal-d${i % 4}`;
 
 // Section 13 copy is used verbatim; numbers come from templates.json and the pricing code.
 const CARDS = {
@@ -215,6 +219,8 @@ export default function Landing() {
         </div>
       </div>
 
+      <ScrollReveal />
+
       {/* HOW IT WORKS */}
       <section aria-labelledby="how" className="mx-auto max-w-[1240px] px-6 pt-28">
         <SectionHeader
@@ -225,8 +231,11 @@ export default function Landing() {
         />
         <Frame className="!bg-line">
           <ol className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-px p-0">
-            {STEPS.map((s) => (
-              <li key={s.n} className={`flex flex-col gap-3.5 p-7 ${s.hi ? "bg-green-wash" : "bg-surface"}`}>
+            {STEPS.map((s, i) => (
+              <li
+                key={s.n}
+                className={`${reveal(i)} flex flex-col gap-3.5 p-7 ${s.hi ? "bg-green-wash" : "bg-surface"}`}
+              >
                 <div className={`mono text-[13px] ${s.hi ? "text-green-ink" : "text-muted"}`}>{s.n}</div>
                 <h3 className="m-0 text-xl font-semibold">{s.t}</h3>
                 <p className="m-0 text-[15px] leading-relaxed text-muted">{s.d}</p>
@@ -255,11 +264,11 @@ export default function Landing() {
           lead="v1 restricts execution to three locked, versioned worker images to prevent crypto-mining and sandbox abuse."
         />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4">
-          {TEMPLATE_IDS.map((id) => {
+          {TEMPLATE_IDS.map((id, i) => {
             const t = TEMPLATES[id];
             const c = CARDS[id];
             return (
-              <Frame key={id} className="flex flex-col gap-5 pb-7">
+              <Frame key={id} outerClassName={reveal(i)} className="flex flex-col gap-5 pb-7">
                 <div className="relative aspect-[4/3] w-full border-b border-line">
                   <Image
                     src={c.img}
@@ -311,7 +320,7 @@ export default function Landing() {
           lead="Billing follows the GPU clock, not the calendar. Every charge is capped by the amount your agent signed."
         />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
-          <Frame className="flex flex-col gap-4 p-6">
+          <Frame outerClassName={reveal(0)} className="flex flex-col gap-4 p-6">
             <MiniPanel>
               <div className="flex h-[26px] gap-1">
                 <div className="flex-[3] rounded border border-dashed border-line-dashed" />
@@ -329,7 +338,7 @@ export default function Landing() {
               Containers scale to zero between jobs. You pay only for started_at to finished_at GPU time.
             </p>
           </Frame>
-          <Frame className="flex flex-col gap-4 p-6">
+          <Frame outerClassName={reveal(1)} className="flex flex-col gap-4 p-6">
             <MiniPanel>
               <Row
                 k="status"
@@ -348,7 +357,7 @@ export default function Landing() {
               USDG is charged.
             </p>
           </Frame>
-          <Frame className="flex flex-col gap-4 p-6">
+          <Frame outerClassName={reveal(2)} className="flex flex-col gap-4 p-6">
             <MiniPanel>
               <Row k="ETH balance" v="0" tone="green" />
               <Row k="USDG balance" v="0" tone="green" />
@@ -360,7 +369,7 @@ export default function Landing() {
               holds user deposits. (Unaudited)
             </p>
           </Frame>
-          <Frame className="flex flex-col gap-4 p-6">
+          <Frame outerClassName={reveal(3)} className="flex flex-col gap-4 p-6">
             <MiniPanel>
               <Row k="cap signed" v={`${EXAMPLE.maxUsdg} USDG`} />
               <Row k="used" v={`${EXAMPLE.costUsdg} USDG`} />
@@ -386,7 +395,7 @@ export default function Landing() {
           title="Jobs, not servers."
           lead="The same GPU work, compared side by side: renting a pod yourself versus sending a job to ExecPod."
         />
-        <Frame className="overflow-x-auto">
+        <Frame outerClassName={reveal()} className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-separate border-spacing-0 text-[15px]">
             <thead>
               <tr>
@@ -453,13 +462,13 @@ export default function Landing() {
           alt="Row of white pods with one glowing green"
           fill
           sizes="100vw"
-          className="object-cover [mask-image:linear-gradient(to_bottom,transparent_0%,#000_22%,#000_72%,transparent_100%)]"
+          className="reveal-zoom object-cover [mask-image:linear-gradient(to_bottom,transparent_0%,#000_22%,#000_72%,transparent_100%)]"
         />
       </div>
 
       {/* TELEMETRY */}
       <section id="receipts" aria-labelledby="telemetry-title" className="mx-auto max-w-[1240px] px-6 pt-10">
-        <Frame className="px-6 py-10 sm:px-10 sm:py-12">
+        <Frame outerClassName={reveal()} className="px-6 py-10 sm:px-10 sm:py-12">
           <Telemetry />
         </Frame>
       </section>
@@ -470,7 +479,7 @@ export default function Landing() {
         aria-labelledby="faq-title"
         className="mx-auto flex max-w-[1240px] flex-wrap gap-12 px-6 pt-28"
       >
-        <div className="flex-[1_1_280px]">
+        <div className="reveal flex-[1_1_280px]">
           <div className="eyebrow mb-3.5">FAQ</div>
           <h2 id="faq-title" className="h-display m-0 mb-4 text-[clamp(30px,3.4vw,44px)]">
             Questions, answered
@@ -481,7 +490,7 @@ export default function Landing() {
         </div>
         <div className="min-w-0 flex-[2_1_560px] border-t border-line">
           {FAQ.map(([q, a]) => (
-            <details key={q} className="border-b border-line">
+            <details key={q} className="reveal border-b border-line">
               <summary className="flex min-h-11 items-center justify-between gap-6 py-5 text-[17px] font-medium">
                 <span>{q}</span>
                 <span
@@ -499,7 +508,10 @@ export default function Landing() {
 
       {/* CTA */}
       <section className="mx-auto max-w-[1240px] px-6 py-28">
-        <Frame className="flex flex-wrap items-center justify-between gap-10 px-6 py-14 sm:px-10 sm:py-16">
+        <Frame
+          outerClassName={reveal()}
+          className="flex flex-wrap items-center justify-between gap-10 px-6 py-14 sm:px-10 sm:py-16"
+        >
           <div className="flex flex-wrap items-center gap-7">
             <Image src="/logo-mark.svg" alt="" width={96} height={96} unoptimized />
             <div>

@@ -163,6 +163,36 @@
   }
 }
 
+/* Scroll reveal for the landing page: each .reveal element rises and fades in once, the first time it
+   scrolls into view; .reveal-zoom settles from a slight zoom. ScrollReveal (components/landing) adds
+   .reveal-armed to <html> and .is-in per element, so without it (no JavaScript, reduced motion) nothing
+   is ever hidden. reveal-d1..d3 stagger cards in the same row. */
+.reveal-d1 {
+  --reveal-i: 1;
+}
+.reveal-d2 {
+  --reveal-i: 2;
+}
+.reveal-d3 {
+  --reveal-i: 3;
+}
+.reveal-armed .reveal:not(.is-in) {
+  opacity: 0;
+  transform: translateY(40px);
+}
+.reveal-armed .reveal {
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--reveal-i, 0) * 120ms);
+}
+.reveal-armed .reveal-zoom:not(.is-in) {
+  transform: scale(1.12);
+}
+.reveal-armed .reveal-zoom {
+  transition: transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
