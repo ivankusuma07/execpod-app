@@ -43,6 +43,9 @@ forge script script/Deploy.s.sol --rpc-url robinhood --account deployer --broadc
 
 The script writes `deployments/<chainId>.json` (addresses and deploy block). Then:
 
+0. Fix `deployBlock`. On Arbitrum chains `block.number` inside the script is the parent chain's block, so take the
+   registry transaction's `blockNumber` from `broadcast/Deploy.s.sol/<chainId>/run-latest.json` instead:
+   `jq -r '[.receipts[].blockNumber] | min' broadcast/Deploy.s.sol/<chainId>/run-latest.json` (hex).
 1. Commit it and copy the addresses into `packages/shared/src/addresses.ts`.
 2. Set `RECEIPT_REGISTRY_ADDRESS` and `REGISTRY_DEPLOY_BLOCK` for the API (it refuses a registry without a deploy block,
    which would make the indexer scan from genesis). On testnet, also set `USDG_ADDRESS` / `NEXT_PUBLIC_USDG_ADDRESS` to MockUSDG.
