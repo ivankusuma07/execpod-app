@@ -1,7 +1,22 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { apiDown, apiEmpty, expect, test } from "./fixtures";
 
 const ROUTES = ["/", "/playground", "/explorer", "/docs", "/docs/rest", "/docs/billing", "/acceptable-use"];
+
+/** Scroll through the page so every scroll reveal plays, then wait for the transitions to finish. */
+async function settleReveals(page: Page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight / 2) {
+      window.scrollTo({ top: y, behavior: "instant" });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+  });
+  await expect(page.locator(".reveal:not(.is-in), .reveal-zoom:not(.is-in)")).toHaveCount(0);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => !(a instanceof CSSTransition) || a.playState === "finished"),
+  );
+}
 
 test("landing shows — for every metric while the API is down", async ({ page }) => {
   await apiDown(page);
@@ -21,6 +36,25 @@ test("landing shows zeros, not invented numbers, when there are no receipts", as
   await apiEmpty(page);
   await page.goto("/");
   await expect(page.getByText("No receipts yet")).toBeVisible();
+});
+
+test("landing cards are hidden below the fold and revealed on scroll", async ({ page }) => {
+  await apiEmpty(page);
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/reveal-armed/);
+  const last = page.locator(".reveal").last();
+  await expect(last).toHaveCSS("opacity", "0");
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toHaveCSS("opacity", "1");
+});
+
+test("reduced motion: the landing page hides nothing", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await apiEmpty(page);
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("html")).not.toHaveClass(/reveal-armed/);
+  await expect(page.locator(".reveal").last()).toHaveCSS("opacity", "1");
 });
 
 test("explorer empty state", async ({ page }) => {
@@ -61,6 +95,8 @@ for (const route of ROUTES) {
     await apiEmpty(page);
     await page.goto(route);
     await page.waitForLoadState("networkidle");
+    // Text caught mid-fade reads as low contrast, and text not revealed yet is skipped by axe.
+    await settleReveals(page);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     const bad = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
