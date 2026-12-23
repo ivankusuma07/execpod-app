@@ -1,10 +1,10 @@
 /**
- * Opt-in end-to-end on an Anvil fork of Robinhood Chain Testnet (RUN_FORK_TESTS=1; needs `anvil` on PATH,
- * `forge build` in contracts/, and network access to the testnet RPC).
+ * Opt-in end-to-end on an Anvil fork of Robinhood Chain Testnet (RUN_FORK_TESTS=1; needs `anvil` on PATH
+ * and network access to the testnet RPC).
  *
- * Real: Permit2 + x402 upto proxy (forked bytecode), Multicall3, our MockUSDG and ExecPodReceiptRegistry
- * (deployed from contracts/out), the facilitator HTTP service with the official x402 upto scheme, the API,
- * orchestrator, relayer and indexer on Postgres. Fake: only the GPU worker.
+ * Real: Permit2 + x402 upto proxy, Multicall3, our deployed MockUSDG and ExecPodReceiptRegistry (all forked;
+ * the SDK bundles their pinned addresses and refuses any others), the facilitator HTTP service with the
+ * official x402 upto scheme, the API, orchestrator, relayer and indexer on Postgres. Fake: only the GPU worker.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -18,6 +18,8 @@ import {
   erc20Abi,
   http,
   maxUint256,
+  parseAbi,
+  type Abi,
   type Address,
   type Hex,
   type PrivateKeyAccount,
@@ -66,13 +68,10 @@ const FORK_URL = process.env.RPC_URL_TESTNET ?? "https://rpc.testnet.chain.robin
 const CHAIN_ID = 46630;
 const chain = getChain(CHAIN_ID);
 const PERMIT2 = ADDRESSES[CHAIN_ID].permit2;
-
-function artifact(name: string): { bytecode: Hex } {
-  const j = JSON.parse(
-    readFileSync(new URL(`../../../contracts/out/${name}.sol/${name}.json`, import.meta.url), "utf8"),
-  );
-  return { bytecode: j.bytecode.object as Hex };
-}
+const ownableAbi = parseAbi([
+  "function owner() view returns (address)",
+  "function transferOwnership(address newOwner)",
+]);
 
 async function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -91,13 +90,13 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
   let rpc: string;
   let pub: ReturnType<typeof createPublicClient>;
   const keys = {
-    deployer: generatePrivateKey(),
+    minter: generatePrivateKey(),
     facilitator: generatePrivateKey(),
     relayer: generatePrivateKey(),
   };
   const revenue = privateKeyToAccount(generatePrivateKey()).address;
-  let usdg: Address;
-  let registry: Address;
+  const usdg = ADDRESSES[CHAIN_ID].usdg!;
+  const registry = ADDRESSES[CHAIN_ID].receiptRegistry!;
   let h: ReturnType<typeof build>;
 
   const rpcCall = (method: string, params: unknown[]) =>
@@ -111,18 +110,17 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
 
   let deployBlock = 0n;
 
-  async function deploy(name: string, args: readonly unknown[]): Promise<Address> {
-    const w = createWalletClient({
-      chain,
-      transport: http(rpc),
-      account: privateKeyToAccount(keys.deployer),
-    });
-    const abi = name === "MockUSDG" ? mockUsdgAbi : receiptRegistryAbi;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const hash = await w.deployContract({ abi, bytecode: artifact(name).bytecode, args } as any);
+  /** Send a transaction as a contract's real owner. Only possible on the local fork. */
+  async function asOwner(address: Address, abi: Abi, functionName: string, args: readonly unknown[]) {
+    const owner = await pub.readContract({ address, abi: ownableAbi, functionName: "owner" });
+    await fund(owner);
+    await rpcCall("anvil_impersonateAccount", [owner]);
+    const w = createWalletClient({ chain, transport: http(rpc), account: owner });
+    const hash = await w.writeContract({ address, abi, functionName, args });
     const rc = await pub.waitForTransactionReceipt({ hash });
-    deployBlock = rc.blockNumber;
-    return rc.contractAddress!;
+    await rpcCall("anvil_stopImpersonatingAccount", [owner]);
+    expect(rc.status).toBe("success");
+    return rc;
   }
 
   /** A wallet with ETH for gas, optionally `amount` MockUSDG and a Permit2 approval. */
@@ -134,7 +132,7 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
       const owner = createWalletClient({
         chain,
         transport: http(rpc),
-        account: privateKeyToAccount(keys.deployer),
+        account: privateKeyToAccount(keys.minter),
       });
       await pub.waitForTransactionReceipt({
         hash: await owner.writeContract({
@@ -238,9 +236,10 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
     expect(await pub.getChainId()).toBe(CHAIN_ID);
     for (const k of Object.values(keys)) await fund(privateKeyToAccount(k).address);
 
-    const owner = privateKeyToAccount(keys.deployer).address;
-    usdg = await deploy("MockUSDG", [owner]);
-    registry = await deploy("ExecPodReceiptRegistry", [owner, privateKeyToAccount(keys.relayer).address]);
+    // Hand this run's keys the two roles it needs; index only what happens after the fork.
+    await asOwner(usdg, ownableAbi, "transferOwnership", [privateKeyToAccount(keys.minter).address]);
+    const relayer = privateKeyToAccount(keys.relayer).address;
+    deployBlock = (await asOwner(registry, receiptRegistryAbi, "setRelayer", [relayer, true])).blockNumber;
 
     const facKey = "f".repeat(40);
     const { signer } = createSigner({
@@ -427,7 +426,7 @@ describe.skipIf(!RUN)("fork e2e: paid job → upto settle → receipt → indexe
     expect(job.receipt_status).toBe("recorded");
 
     const v = await client.verifyReceipt(created.job_id, { accessToken: created.access_token });
-    expect(v.registry_source).toBe("api");
+    expect(v.registry_source).toBe("sdk");
     expect(v.checks.filter((c) => !c.ok)).toEqual([]);
     expect(v).toMatchObject({ verified: true, output_verified: true });
     expect(v.checks.find((c) => c.name === "payment_transfer")!.chain).toMatchObject({
