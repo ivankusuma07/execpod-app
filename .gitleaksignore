@@ -1,3 +1,5 @@
 # False positives only. Each line is one finding fingerprint (commit:file:rule:line) with the reason.
 # idempotency_key test fixture is a random UUID, not a credential.
 d26fd9a5bcf839a6c61e256b1f9adfa43bc3e130:packages/shared/test/schemas.test.ts:generic-api-key:14
+# API_DOMAIN in the health-check example is a public sslip.io hostname, not a credential.
+bc641a3e55bae0838223fd7709a18b2c034b7a27:deploy/ops/health.env.example:generic-api-key:2
