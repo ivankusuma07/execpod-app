@@ -64,5 +64,7 @@ describe("pricing", () => {
     const e = estimateDurationMs(t, 100, 1000);
     expect(e.estimatedMs).toBe(e.loadMs + e.runMs);
     expect(e.loadMs).toBe(t.quote.load_ms);
+    // Fixed overhead is part of the run, not of the model load.
+    expect(estimateDurationMs(t, 0, 0).runMs).toBe(t.quote.overhead_ms);
   });
 });

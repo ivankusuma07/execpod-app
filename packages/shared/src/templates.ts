@@ -46,6 +46,8 @@ const templateSpecSchema = z.object({
   quote: z.object({
     measured: z.boolean(),
     load_ms: z.number().nonnegative(),
+    /** Fixed work per run besides the model load (trainer setup, engine warm-up). */
+    overhead_ms: z.number().nonnegative(),
     per_item_ms: z.number().nonnegative(),
     per_token_ms: z.number().nonnegative(),
   }),

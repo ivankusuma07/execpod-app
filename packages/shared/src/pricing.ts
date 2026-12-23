@@ -67,9 +67,10 @@ export interface QuoteEstimate {
   runMs: number;
 }
 
-/** Section 7.3 linear model: est_ms = load_ms + per_item_ms × items + per_token_ms × tokens. */
+/** Section 7.3 linear model: est_ms = load_ms + overhead_ms + per_item_ms × items + per_token_ms × tokens. */
 export function estimateDurationMs(t: TemplateSpec, items: number, estTokens: number): QuoteEstimate {
   const loadMs = Math.ceil(t.quote.load_ms);
-  const runMs = Math.ceil(t.quote.per_item_ms * items + t.quote.per_token_ms * estTokens);
+  const q = t.quote;
+  const runMs = Math.ceil(q.overhead_ms + q.per_item_ms * items + q.per_token_ms * estTokens);
   return { estimatedMs: loadMs + runMs, loadMs, runMs };
 }
