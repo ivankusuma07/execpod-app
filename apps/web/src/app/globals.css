@@ -163,6 +163,44 @@
   }
 }
 
+/* Scroll reveal for the landing page: elements fade and rise as they scroll into view, tied to scroll
+   position by CSS scroll-driven animations. No JavaScript; without support, or with reduced motion,
+   everything is simply shown. reveal-d1..d3 stagger cards that enter the viewport together. */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+@keyframes reveal-zoom {
+  from {
+    transform: scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--reveal-i, 0) * 10%) entry calc(70% + var(--reveal-i, 0) * 10%);
+    }
+    .reveal-d1 {
+      --reveal-i: 1;
+    }
+    .reveal-d2 {
+      --reveal-i: 2;
+    }
+    .reveal-d3 {
+      --reveal-i: 3;
+    }
+    .reveal-zoom {
+      animation: reveal-zoom linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

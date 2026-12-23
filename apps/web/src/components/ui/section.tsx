@@ -12,7 +12,7 @@ export function SectionHeader({
   id?: string;
 }) {
   return (
-    <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+    <div className="reveal mb-12 flex flex-wrap items-end justify-between gap-6">
       <div>
         <div className="eyebrow mb-3.5">{eyebrow}</div>
         <h2 id={id} className="h-display m-0 max-w-[640px] text-[clamp(30px,3.4vw,44px)] leading-[1.08]">
