@@ -139,6 +139,8 @@ export const jobResponseSchema = z.object({
   created_at: isoDateSchema,
   started_at: isoDateSchema.nullable(),
   finished_at: isoDateSchema.nullable(),
+  /** While queued or running: when the job is cancelled, uncharged, if it has not finished. Null afterwards. */
+  cancels_at: isoDateSchema.nullable().optional(),
 });
 export type JobResponse = z.infer<typeof jobResponseSchema>;
 

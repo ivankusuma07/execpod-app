@@ -156,8 +156,10 @@ export function ResultPanel({ job, output }: { job: JobResponse; output: Output 
       </dl>
       {failed ? (
         <p className="m-0 border-b border-green-line px-6 py-4 text-sm text-muted">
-          {job.error?.message ?? "The worker failed."} Infrastructure and worker failures settle at $0 and
-          write no receipt.
+          {job.error?.code === "WORKER_DEADLINE_EXCEEDED"
+            ? "The job did not finish in time, usually because no GPU was free, so it was cancelled. You can run it again."
+            : (job.error?.message ?? "The worker failed.")}{" "}
+          Infrastructure and worker failures settle at $0 and write no receipt.
         </p>
       ) : (
         <>

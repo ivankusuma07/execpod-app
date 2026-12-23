@@ -3,7 +3,7 @@
 import { formatUsdg } from "@execpod/shared/money";
 import { useEffect, useState } from "react";
 import { env } from "@/lib/env";
-import { formatInt } from "@/lib/format";
+import { elapsed, formatInt, localTime } from "@/lib/format";
 import { Button } from "../ui/button";
 import { Frame } from "../ui/frame";
 import { ExternalIcon } from "../ui/icons";
@@ -12,6 +12,9 @@ import type { Phase, usePaidRun } from "./use-paid-run";
 
 type Flow = ReturnType<typeof usePaidRun>["flow"];
 type Tone = "neutral" | "amber" | "red";
+
+/** Longer than a normal cold start, so the user hears that this one is slow. */
+const LONG_WAIT_MS = 90_000;
 
 export function RunPanel(p: {
   phase: Phase;
@@ -43,7 +46,13 @@ export function RunPanel(p: {
   const ran = f.kind === "success" || Boolean(job && ["completed", "failed", "timeout"].includes(job.status));
   const settled = f.kind === "success";
   const waiting = f.kind === "running" && (job?.status ?? "queued") === "queued";
-  const elapsed = f.kind === "running" ? ((now - f.startedAt) / 1000).toFixed(1) : null;
+  const waitedMs = f.kind === "running" ? (f.runningAt ?? now) - f.queuedAt : 0;
+  const timer =
+    f.kind !== "running"
+      ? ""
+      : f.runningAt === null
+        ? `waited ${elapsed(waitedMs)}`
+        : `running · ${elapsed(now - f.runningAt)}`;
 
   type St = "todo" | "active" | "done";
   const steps: { label: string; st: St; meta: string }[] = [
@@ -58,14 +67,9 @@ export function RunPanel(p: {
       meta: signed || p.phase === "pending_signature" ? `upto ${p.maxUsdg}` : "",
     },
     {
-      label: waiting ? "Waiting for a Runpod GPU (not billed)" : "Running on a Runpod GPU",
+      label: waiting ? "Waiting for a free GPU (not billed)" : "Running on a Runpod GPU",
       st: ran ? "done" : f.kind === "running" ? "active" : "todo",
-      meta:
-        ran && job?.duration_ms != null
-          ? `${formatInt(job.duration_ms)} ms billed`
-          : elapsed
-            ? `${job?.status ?? "queued"} · ${elapsed} s`
-            : "",
+      meta: ran && job?.duration_ms != null ? `${formatInt(job.duration_ms)} ms billed` : timer,
     },
     {
       label: "Settled + receipt",
@@ -128,6 +132,22 @@ export function RunPanel(p: {
             : "Claiming test USDG…",
         };
       case "running":
+        // No ticking numbers here: this is a live region, so every change is read out.
+        if (waiting)
+          return {
+            tone: "neutral",
+            text: [
+              waitedMs > LONG_WAIT_MS
+                ? "Still waiting: getting a GPU from Runpod is taking longer than usual. It can take several minutes."
+                : "Your job is in line for a GPU.",
+              "Waiting is free; only GPU time is charged.",
+              job?.cancels_at
+                ? `If the job has not finished by ${localTime(job.cancels_at)}, it is cancelled and you pay nothing.`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" "),
+          };
         return {
           tone: "neutral",
           text:
@@ -135,7 +155,7 @@ export function RunPanel(p: {
               ? "Payment settled. Recording the receipt on chain…"
               : ran
                 ? "The job has finished. Settling the payment…"
-                : "The job is queued or running. Settlement happens when it finishes.",
+                : "The job is running on a GPU. Settlement happens when it finishes.",
         };
       case "error":
         return f.kind === "error"
@@ -191,7 +211,13 @@ export function RunPanel(p: {
       case "running":
         return (
           <Button disabled className="w-full">
-            {job?.settlement_status === "settled" ? "Recording receipt…" : ran ? "Settling…" : "Running…"}
+            {job?.settlement_status === "settled"
+              ? "Recording receipt…"
+              : ran
+                ? "Settling…"
+                : waiting
+                  ? "Waiting for a GPU…"
+                  : "Running…"}
           </Button>
         );
       case "success":

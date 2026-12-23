@@ -44,6 +44,8 @@ export interface OrchestratorDeps {
 export const MAX_SETTLE_ATTEMPTS = 3;
 /** Settlement must land this long before the Permit2 deadline. */
 const SETTLE_MARGIN_SEC = 180;
+/** Unix time at which an unfinished job is cancelled and not charged. */
+export const giveUpAtSec = (permit2Deadline: bigint) => Number(permit2Deadline) - SETTLE_MARGIN_SEC;
 const OUTPUT_KEY = (jobId: string, filename: string) => `outputs/${jobId}/${filename}`;
 /** Where a worker PUTs an output too large to return inline; copied to OUTPUT_KEY then deleted. */
 const UPLOAD_KEY = (jobId: string) => `outputs/${jobId}/worker-upload`;
@@ -165,8 +167,7 @@ export class Orchestrator {
   private async poll(job: JobRow): Promise<JobRow> {
     const state = job.state as "queued" | "running";
     // Give up early enough that settlement still lands before the Permit2 deadline.
-    const giveUpAt = Number(job.permit2Deadline) - SETTLE_MARGIN_SEC;
-    const remainingMs = (giveUpAt - this.now()) * 1000;
+    const remainingMs = (giveUpAtSec(job.permit2Deadline) - this.now()) * 1000;
     if (remainingMs <= 0) {
       await this.d.workers.cancel(job.workerCallId!);
       return this.infraFailure(job, state, "WORKER_DEADLINE_EXCEEDED");
