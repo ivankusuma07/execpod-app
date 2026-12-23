@@ -7,6 +7,7 @@ import { formatInt } from "@/lib/format";
 import { Frame } from "../ui/frame";
 import { CheckIcon, ExternalIcon } from "../ui/icons";
 import { Pill } from "../ui/pill";
+import type { Output } from "./use-paid-run";
 import { gpuDetail, gpuLabel } from "@execpod/shared/gpus";
 
 const FILENAMES: Record<string, string> = {
@@ -27,7 +28,7 @@ function subUsdg(a: string, b: string): string {
 }
 
 /** Output preview as text only (never HTML): first 20 lines, vector dims, or the loss curve. */
-function Preview({ job, bytes }: { job: JobResponse; bytes: Uint8Array | null }) {
+function Preview({ job, output }: { job: JobResponse; output: Output }) {
   const m = (job.metrics ?? {}) as Record<string, unknown>;
   if (job.template_id === "light-finetune") {
     const curve = (Array.isArray(m.loss_curve) ? m.loss_curve : []) as { step: number; loss: number }[];
@@ -65,8 +66,11 @@ function Preview({ job, bytes }: { job: JobResponse; bytes: Uint8Array | null })
       </figure>
     );
   }
-  if (!bytes)
-    return <pre className="mono px-6 py-4.5 text-xs text-muted">Output not available in this session.</pre>;
+  if (output.state !== "ready")
+    return output.state === "none" ? (
+      <pre className="mono px-6 py-4.5 text-xs text-muted">Output not available in this session.</pre>
+    ) : null; // loading or failed: said next to the download button
+  const bytes = output.bytes;
   const text = new TextDecoder().decode(bytes.slice(0, 200_000));
   if (job.template_id === "embedding") {
     let summary = `dim ${String(m.dim ?? "?")} · ${String(m.items_completed ?? m.items ?? "?")} vectors`;
@@ -96,14 +100,14 @@ function Preview({ job, bytes }: { job: JobResponse; bytes: Uint8Array | null })
   );
 }
 
-export function ResultPanel({ job, output }: { job: JobResponse; output: Uint8Array | null }) {
+export function ResultPanel({ job, output }: { job: JobResponse; output: Output }) {
   const simulated = Boolean((job.metrics as Record<string, unknown> | null)?.simulated);
   const charged = job.cost_usdg ?? "0";
   const failed = job.status === "failed";
   const pay = job.payment_tx ? explorerUrl("tx", job.payment_tx) : null;
   const download = () => {
-    if (!output) return;
-    const blob = new Blob([output.slice().buffer as ArrayBuffer], { type: "application/octet-stream" });
+    if (output.state !== "ready") return;
+    const blob = new Blob([output.bytes.slice().buffer as ArrayBuffer], { type: "application/octet-stream" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = simulated
@@ -164,12 +168,19 @@ export function ResultPanel({ job, output }: { job: JobResponse; output: Uint8Ar
             {job.duration_ms != null ? <span>billed {formatInt(job.duration_ms)} ms</span> : null}
           </div>
           <div className="border-b border-green-line">
-            <Preview job={job} bytes={output} />
+            <Preview job={job} output={output} />
           </div>
         </>
       )}
       <div className="flex flex-wrap gap-2.5 px-6 py-4">
-        {output && !failed ? (
+        {output.state === "loading" || output.state === "failed" ? (
+          <p className="m-0 w-full text-sm text-muted" role="status" data-testid="output-status">
+            {output.state === "loading"
+              ? "The job is paid and done. Downloading its output file…"
+              : "The output file could not be downloaded here. The job is still paid and done: open the receipt to fetch the file again."}
+          </p>
+        ) : null}
+        {output.state === "ready" && !failed ? (
           <button
             type="button"
             onClick={download}

@@ -40,12 +40,16 @@ export interface RunRequest {
   maxSeconds: number;
 }
 
+/** The output file loads after the result is shown: an adapter is megabytes and must not hold it back. */
+export type Output =
+  { state: "loading" } | { state: "ready"; bytes: Uint8Array } | { state: "none" } | { state: "failed" };
+
 type Flow =
   | { kind: "idle" }
   | { kind: "tx"; what: "approve" | "faucet"; hash?: Hex }
   | { kind: "signing" }
   | { kind: "running"; jobId: Hex; job: JobResponse | null; startedAt: number }
-  | { kind: "success"; job: JobResponse; output: Uint8Array | null; signed: boolean }
+  | { kind: "success"; job: JobResponse; output: Output; signed: boolean }
   | { kind: "error"; code: string; message: string; jobId?: Hex };
 
 const POLL_MS = 2_000;
@@ -186,9 +190,21 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
           const job = await client.getJob(jobId, { accessToken: created.access_token });
           if (!alive.current) return;
           if (isJobSettled(job) && job.receipt_status !== "pending") {
-            const out = job.status === "failed" ? null : await outputBytes(job).catch(() => null);
-            setFlow({ kind: "success", job, output: out, signed: true });
+            const show = (output: Output) => setFlow({ kind: "success", job, output, signed: true });
             void balance.refetch();
+            if (job.status === "failed") return show({ state: "none" });
+            show({ state: "loading" });
+            const output = await outputBytes(job).then(
+              (bytes): Output => (bytes ? { state: "ready", bytes } : { state: "none" }),
+              (): Output => ({ state: "failed" }),
+            );
+            // Unless the user has moved on to another run meanwhile.
+            if (alive.current)
+              setFlow((f) =>
+                f.kind === "success" && f.job.job_id === job.job_id
+                  ? { kind: "success", job, output, signed: true }
+                  : f,
+              );
             return;
           }
           setFlow({ kind: "running", jobId, job, startedAt });
