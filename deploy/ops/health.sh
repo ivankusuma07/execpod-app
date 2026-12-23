@@ -13,14 +13,27 @@ mkdir -p "$(dirname "$LOG")" "$(dirname "$STATE")"
 problems=""
 add() { problems="${problems:+$problems; }$1"; }
 
-for s in api facilitator postgres redis s3 files; do
+# Job files are in R2 when .env has R2_ENDPOINT; the local s3 and files containers then no longer matter.
+R2=$(sed -n 's/^R2_ENDPOINT=//p' /opt/execpod/.env)
+for s in api facilitator postgres redis $([ -n "$R2" ] || echo s3 files); do
   [ "$(docker inspect -f '{{.State.Running}}' "execpod-$s-1" 2>/dev/null)" = true ] || add "$s not running"
 done
 curl -fsS -m 15 "https://$API_DOMAIN/v1/health" 2>/dev/null | grep -q '"ok":true' || add "api health failed"
 docker exec execpod-api-1 wget -qO- -T 10 http://facilitator:8788/health 2>/dev/null | grep -q '"ok":true' ||
   add "facilitator health failed"
-code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "https://$FILES_DOMAIN/")
-[ "$code" = 403 ] || add "files gateway returned $code (expected 403)"
+if [ -n "$R2" ]; then
+  # Through the API's own settings, so a revoked or replaced key is noticed too.
+  docker exec execpod-api-1 node --input-type=module -e '
+    import { S3Client, HeadBucketCommand } from "@aws-sdk/client-s3";
+    const e = process.env;
+    await new S3Client({ endpoint: e.S3_ENDPOINT, region: e.S3_REGION, forcePathStyle: true, maxAttempts: 2,
+      credentials: { accessKeyId: e.S3_ACCESS_KEY_ID, secretAccessKey: e.S3_SECRET_ACCESS_KEY },
+    }).send(new HeadBucketCommand({ Bucket: e.S3_BUCKET }), { abortSignal: AbortSignal.timeout(15000) });
+  ' >/dev/null 2>&1 || add "R2 job files not reachable"
+else
+  code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "https://$FILES_DOMAIN/")
+  [ "$code" = 403 ] || add "files gateway returned $code (expected 403)"
+fi
 
 for w in "facilitator $FACILITATOR_ADDRESS" "relayer $RELAYER_ADDRESS"; do
   set -- $w
