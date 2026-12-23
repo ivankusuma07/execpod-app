@@ -1,0 +1,9 @@
+# Install as /etc/logrotate.d/execpod.
+/var/log/execpod/*.log {
+	weekly
+	rotate 8
+	compress
+	delaycompress
+	missingok
+	notifempty
+}

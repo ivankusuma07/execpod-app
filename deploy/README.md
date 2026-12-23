@@ -59,6 +59,19 @@ pnpm --filter @execpod/facilitator dev
 pnpm --filter @execpod/api dev
 ```
 
-## Backups
+## Backups and health check
 
-Nightly `pg_dump` and an S3 bucket sync to off-server storage, kept 14 days. Test a restore before mainnet.
+Scripts in `deploy/ops/`, installed to `/opt/execpod/ops/`, scheduled by `/etc/cron.d/execpod`
+(from `execpod.cron`). Logs rotate weekly via `/etc/logrotate.d/execpod`.
+
+| Script | When | What |
+|---|---|---|
+| `backup.sh` | 03:15 UTC daily | `pg_dump` (checked with `pg_restore -l`) to `/var/backups/execpod/db/`, plus an rclone mirror of the S3 bucket to `files/current/`. Changed or deleted objects move to `files/changed/<timestamp>/`. Keeps 14 days. Log: `/var/log/execpod/backup.log`. |
+| `restore-test.sh` | by hand | Restores the newest dump into a throwaway Postgres with no network and prints the table and job counts. |
+| `health.sh` | every 5 min | Checks that containers are running, API and facilitator health, the files gateway (expects 403), facilitator/relayer gas (`MIN_GAS_WEI`), disk use under 85%, and a backup in the last 26 h. Writes one line to `/var/log/execpod/health.log`, plus `ALERT`/`RECOVERED` lines when the state changes. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `ops/health.env` to also get those messages on Telegram. |
+
+`health.env` holds public values only; copy it from `health.env.example`. The backup container gets only the
+S3 keys, never the wallet keys in `.env`.
+
+**Backups are still on the same server.** Before mainnet, copy `/var/backups/execpod` off it every night
+(for example with rclone to R2 or B2), and run `restore-test.sh` after any Postgres upgrade.

@@ -1,0 +1,5 @@
+# ExecPod scheduled jobs. Install as /etc/cron.d/execpod (root:root, 644).
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+15 3 * * * root /opt/execpod/ops/backup.sh >>/var/log/execpod/backup.log 2>&1
+*/5 * * * * root /opt/execpod/ops/health.sh

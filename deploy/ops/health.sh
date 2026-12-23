@@ -1,0 +1,57 @@
+#!/bin/sh
+# ExecPod health check, run every 5 minutes by /etc/cron.d/execpod. Appends one line per run to
+# /var/log/execpod/health.log ("OK" or "WARN <problems>"), plus ALERT/RECOVERED lines when the state flips.
+# If ops/health.env sets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, state flips are also sent there.
+set -u
+OPS=/opt/execpod/ops
+LOG=/var/log/execpod/health.log
+STATE=/var/lib/execpod/health.state
+BACKUP_DIR=${BACKUP_DIR:-/var/backups/execpod}
+mkdir -p "$(dirname "$LOG")" "$(dirname "$STATE")"
+# health.env: API_DOMAIN, FILES_DOMAIN, RPC_URL, FACILITATOR_ADDRESS, RELAYER_ADDRESS, MIN_GAS_WEI (public values only)
+. "$OPS/health.env"
+problems=""
+add() { problems="${problems:+$problems; }$1"; }
+
+for s in api facilitator postgres redis s3 files; do
+  [ "$(docker inspect -f '{{.State.Running}}' "execpod-$s-1" 2>/dev/null)" = true ] || add "$s not running"
+done
+curl -fsS -m 15 "https://$API_DOMAIN/v1/health" 2>/dev/null | grep -q '"ok":true' || add "api health failed"
+docker exec execpod-api-1 wget -qO- -T 10 http://facilitator:8788/health 2>/dev/null | grep -q '"ok":true' ||
+  add "facilitator health failed"
+code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "https://$FILES_DOMAIN/")
+[ "$code" = 403 ] || add "files gateway returned $code (expected 403)"
+
+for w in "facilitator $FACILITATOR_ADDRESS" "relayer $RELAYER_ADDRESS"; do
+  set -- $w
+  hex=$(curl -fsS -m 15 -H 'content-type: application/json' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_getBalance\",\"params\":[\"$2\",\"latest\"]}" "$RPC_URL" |
+    jq -r '.result // empty' 2>/dev/null)
+  n=${hex#0x}
+  if [ -z "$n" ]; then add "$1 balance unreadable"
+  elif [ ${#n} -le 15 ] && [ "$(printf '%d' "0x$n")" -lt "$MIN_GAS_WEI" ]; then add "$1 gas low ($2)"
+  fi
+done
+
+used=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+[ "$used" -lt 85 ] || add "disk ${used}% full"
+if [ -f "$BACKUP_DIR/last-success" ]; then
+  age=$(( $(date -u +%s) - $(cat "$BACKUP_DIR/last-success") ))
+  [ "$age" -lt 93600 ] || add "last backup $((age / 3600))h old"
+else
+  add "no successful backup yet"
+fi
+
+now=$(date -u +%FT%TZ)
+prev=$(cat "$STATE" 2>/dev/null || echo OK)
+if [ -z "$problems" ]; then state=OK; line="$now OK"; else state=WARN; line="$now WARN $problems"; fi
+echo "$line" >>"$LOG"
+if [ "$state" != "$prev" ]; then
+  [ "$state" = WARN ] && msg="ALERT execpod: $problems" || msg="RECOVERED execpod: all checks pass"
+  echo "$now $msg" >>"$LOG"
+  if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
+    curl -fsS -m 15 -o /dev/null "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+      --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" --data-urlencode "text=$msg" || echo "$now telegram send failed" >>"$LOG"
+  fi
+fi
+echo "$state" >"$STATE"
