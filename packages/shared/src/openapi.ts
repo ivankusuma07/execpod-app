@@ -52,7 +52,7 @@ export function buildOpenApiDocument(serverUrl?: string): OpenApiDocument {
       title: "ExecPod API",
       version: "1.0.0",
       description:
-        "Serverless GPU jobs paid per second in USDG via x402 `upto`. Free endpoints need no wallet. " +
+        "Serverless GPU jobs paid per second in USDG, plus a flat fee per charged job, via x402 `upto`. Free endpoints need no wallet. " +
         "Smart contracts are unaudited.",
     },
     ...(serverUrl ? { servers: [{ url: serverUrl }] } : {}),

@@ -4,7 +4,7 @@ import type { Hex } from "viem";
 import { hashBytes } from "@execpod/shared";
 import { MAX_SETTLE_ATTEMPTS } from "../src/services/orchestrator.js";
 import { TransitionError } from "../src/services/jobs.js";
-import { harness, okResult, pg, resetDb, submitPaid, TX, type Harness } from "./helpers.js";
+import { harness, jobBody, okResult, pg, resetDb, submitPaid, TX, type Harness } from "./helpers.js";
 
 beforeEach(resetDb);
 afterAll(() => pg.end());
@@ -251,6 +251,53 @@ describe("settlement and receipt retries", () => {
     const job = await h.orchestrator.drive(id);
     expect(job).toMatchObject({ state: "not_charged", errorCode: "WORKER_DEADLINE_EXCEEDED" });
     expect(h.workers.cancel).toHaveBeenCalled();
+  });
+});
+
+describe("flat job fee", () => {
+  const FEE = 15_000n;
+
+  it("is quoted, added once to a completed job, and shown on it", async () => {
+    const h = harness({ minJobFeeBase: FEE });
+    const quote = (await (
+      await h.app.request("/v1/quote", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          template_id: "batch-inference",
+          model: "Qwen/Qwen2.5-7B-Instruct",
+          max_seconds: 120,
+          input: '{"id":"1","prompt":"hi"}',
+        }),
+      })
+    ).json()) as { job_fee_usdg: string; worst_case_cost_usdg: string };
+    expect(quote).toMatchObject({ job_fee_usdg: "0.015", worst_case_cost_usdg: "0.0426" }); // 120 s × 230 + fee
+
+    const { id, job } = await run(h);
+    expect(job.costBase).toBe(2852n + FEE);
+    expect(h.relayer.records[0]).toMatchObject({ costUsdg: 2852n + FEE });
+    const view = await (await h.app.request(`/v1/jobs/${id}`)).json();
+    expect(view).toMatchObject({ cost_usdg: "0.017852", job_fee_usdg: "0.015" });
+  });
+
+  it("is not charged when the job fails", async () => {
+    const h = harness({ minJobFeeBase: FEE });
+    h.workers.respond(() => ({ kind: "error", error: "FAILED", retryable: false }));
+    const { job } = await run(h);
+    expect(job).toMatchObject({ state: "not_charged", costBase: 0n });
+    expect(h.facilitator.settles).toHaveLength(0);
+  });
+
+  it("never takes a job above the signed ceiling", async () => {
+    const h = harness({ minJobFeeBase: FEE });
+    const { json } = await submitPaid(h, jobBody({ max_usdg: "0.03" })); // 0.015 left buys 65 s
+    expect(json.effective_timeout_sec).toBe(65);
+    const id = json.job_id as Hex;
+    h.workers.respond((j) => ({
+      kind: "done",
+      result: okResult(j, { exit_status: "timeout", duration_ms: 90_000, load_ms: 5_000, run_ms: 85_000 }),
+    }));
+    expect((await h.orchestrator.drive(id))!.costBase).toBe(30_000n);
   });
 });
 

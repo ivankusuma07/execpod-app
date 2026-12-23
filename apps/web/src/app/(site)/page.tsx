@@ -73,8 +73,8 @@ const STEPS = [
     t: "Settle & verify",
     d: (
       <>
-        Only actual GPU seconds are settled. Infra errors charge $0. Input/output hashes and cost are written
-        to ExecPodReceiptRegistry.
+        Actual GPU seconds plus a flat {EXAMPLE.jobFeeUsdg} USDG are settled. Infra errors charge $0.
+        Input/output hashes and cost are written to ExecPodReceiptRegistry.
       </>
     ),
     hi: true,
@@ -97,7 +97,7 @@ const FAQ: [string, string][] = [
   ],
   [
     "What happens if a job uses less than my max_usdg cap?",
-    "Only the exact GPU seconds consumed are settled. Unused authorization is never charged.",
+    `You pay for the exact GPU seconds consumed plus a flat ${EXAMPLE.jobFeeUsdg} USDG per job. Unused authorization is never charged.`,
   ],
   ["What if the worker crashes?", "Infrastructure or worker failures settle at $0 USDG."],
   [
@@ -335,7 +335,8 @@ export default function Landing() {
             </MiniPanel>
             <h3 className="mt-2 mb-0 text-[19px] font-semibold">No idle spend</h3>
             <p className="m-0 text-[15px] leading-relaxed text-muted">
-              Containers scale to zero between jobs. You pay only for started_at to finished_at GPU time.
+              Containers scale to zero between jobs. You pay for started_at to finished_at GPU time and a flat
+              fee per job, never for idle time.
             </p>
           </Frame>
           <Frame outerClassName={reveal(1)} className="flex flex-col gap-4 p-6">
@@ -383,7 +384,7 @@ export default function Landing() {
         </div>
         <p className="mono mt-4 text-xs text-muted">
           Example: a {EXAMPLE.durationSec} s {EXAMPLE.templateId} job on {EXAMPLE.gpu} at {EXAMPLE.priceUsdg}{" "}
-          USDG/s.
+          USDG/s plus the flat {EXAMPLE.jobFeeUsdg} USDG job fee.
         </p>
       </section>
 

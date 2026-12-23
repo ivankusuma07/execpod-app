@@ -1,4 +1,5 @@
 import {
+  DEFAULT_JOB_FEE_BASE,
   effectiveTimeoutSec,
   estimateDurationMs,
   meteredCostBase,
@@ -16,7 +17,8 @@ const price = pricePerSecBase(t.gpu_type);
 const maxUsdg = "0.50";
 const ceiling = parseUsdg(maxUsdg);
 const durationMs = 12_400;
-const cost = meteredCostBase({ durationMs, pricePerSecBase: price, ceilingBase: ceiling });
+const billing = { pricePerSecBase: price, ceilingBase: ceiling, minJobFeeBase: DEFAULT_JOB_FEE_BASE };
+const cost = meteredCostBase({ durationMs, ...billing });
 
 const items = 100;
 const estTokens = 6_000;
@@ -27,6 +29,7 @@ const timeout = effectiveTimeoutSec({
   hardCapSec: t.hard_cap_sec,
   maxUsdgBase: ceiling,
   pricePerSecBase: price,
+  minJobFeeBase: DEFAULT_JOB_FEE_BASE,
 });
 
 export const EXAMPLE = {
@@ -35,6 +38,7 @@ export const EXAMPLE = {
   model: enabledModels(t)[0]!,
   gpu: t.gpu_type,
   priceUsdg: formatUsdg(price),
+  jobFeeUsdg: formatUsdg(DEFAULT_JOB_FEE_BASE),
   maxUsdg,
   durationMs,
   durationSec: durationMs / 1000,
@@ -45,9 +49,7 @@ export const EXAMPLE = {
     maxSeconds,
     estSec: est.estimatedMs / 1000,
     loadSec: est.loadMs / 1000,
-    worstUsdg: formatUsdg(
-      meteredCostBase({ durationMs: timeout * 1000, pricePerSecBase: price, ceilingBase: ceiling }),
-    ),
+    worstUsdg: formatUsdg(meteredCostBase({ durationMs: timeout * 1000, ...billing })),
   },
 } as const;
 export type Example = typeof EXAMPLE;

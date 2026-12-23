@@ -19,6 +19,8 @@ export const templateInfoSchema = z.object({
   gpu_type: gpuTypeSchema,
   price_per_sec_usdg: usdgStringSchema,
   price_per_sec_base_units: baseUnitsSchema,
+  /** Flat fee added to a charged job. Absent from APIs that charge none. */
+  job_fee_usdg: usdgStringSchema.optional(),
   hard_cap_sec: z.number().int(),
   min_timeout_sec: z.number().int(),
   max_input_bytes: z.number().int(),
@@ -62,6 +64,8 @@ export const quoteResponseSchema = z.object({
   effective_timeout_sec: z.number().int(),
   gpu_type: gpuTypeSchema,
   price_per_sec_usdg: usdgStringSchema,
+  /** Flat fee per charged job, already included in both costs above. */
+  job_fee_usdg: usdgStringSchema.optional(),
   estimate_measured: z.boolean(),
   quote_id: z.string(),
   expires_at: isoDateSchema,
@@ -126,6 +130,8 @@ export const jobResponseSchema = z.object({
   run_ms: z.number().int().nullable(),
   cost_usdg: usdgStringSchema.nullable(),
   cost_base_units: baseUnitsSchema.nullable(),
+  /** Flat fee included in cost_usdg when the job is charged. */
+  job_fee_usdg: usdgStringSchema.optional(),
   max_usdg: usdgStringSchema,
   output_inline: z.string().nullable().optional(),
   output_encoding: z.enum(["utf8", "base64"]).nullable().optional(),

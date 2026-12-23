@@ -25,8 +25,9 @@ const job = (receipt: "pending" | "recorded", origin: string) => ({
   duration_ms: 20_163,
   load_ms: 15_836,
   run_ms: 4_327,
-  cost_usdg: "0.004638",
-  cost_base_units: "4638",
+  cost_usdg: "0.019638",
+  cost_base_units: "19638",
+  job_fee_usdg: "0.015",
   max_usdg: "0.5",
   output_inline: null,
   output_encoding: null,
@@ -138,7 +139,8 @@ test("a settled job is shown at once, while its output file is still downloading
   const result = page.getByTestId("run-result");
   await expect(result).toContainText("Job completed and settled");
   await expect(panel).toHaveAttribute("data-phase", "success");
-  await expect(result.getByTestId("charged")).toHaveText("0.004638");
+  await expect(result.getByTestId("charged")).toHaveText("0.019638");
+  await expect(result).toContainText("includes 0.015 USDG job fee");
   await expect(result.getByTestId("output-status")).toContainText("Downloading");
   await expect(result.getByRole("button", { name: "Download output" })).toHaveCount(0);
 
@@ -213,7 +215,7 @@ test("an API without a cancel time still gets a clear waiting message", async ({
     () => ({ ...unfinished, status: "queued" }),
   );
   const notice = page.getByTestId("run-notice");
-  await expect(notice).toContainText("Waiting is free; only GPU time is charged.");
+  await expect(notice).toContainText("Waiting is free.");
   await expect(notice).not.toContainText("cancelled");
 });
 

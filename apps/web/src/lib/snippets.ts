@@ -43,7 +43,7 @@ const job = await ep.run({
   model: "${s.model}",
   params: ${JSON.stringify(s.params)},
   input: readFileSync("./${inputFile(s.templateId)}"),
-  maxUsdg: "${s.maxUsdg}", // signed ceiling; only metered seconds are charged
+  maxUsdg: "${s.maxUsdg}", // signed ceiling; you pay metered seconds plus the flat job fee
   maxSeconds: ${s.maxSeconds},
 });
 const result = await ep.waitForJob(job.job_id, { accessToken: job.access_token });

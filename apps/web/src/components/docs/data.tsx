@@ -1,6 +1,6 @@
 import { enabledModels, TEMPLATE_IDS, TEMPLATES } from "@execpod/shared/templates";
 import { formatUsdg } from "@execpod/shared/money";
-import { pricePerSecBase } from "@execpod/shared/pricing";
+import { DEFAULT_JOB_FEE_BASE, pricePerSecBase } from "@execpod/shared/pricing";
 import { receiptRegistryAbi } from "@execpod/shared/abi.generated";
 import { PERMIT2_ADDRESS } from "@execpod/sdk";
 import type { ReactNode } from "react";
@@ -135,6 +135,7 @@ export function LimitsTable() {
             ["Version", (id) => TEMPLATES[id].version],
             ["GPU", (id) => `${gpuLabel(TEMPLATES[id].gpu_type)} (${TEMPLATES[id].gpu_type})`],
             ["Price per second", (id) => `${formatUsdg(pricePerSecBase(TEMPLATES[id].gpu_type))} USDG`],
+            ["Flat fee per charged job", () => `${formatUsdg(DEFAULT_JOB_FEE_BASE)} USDG`],
             ["Model", (id) => enabledModels(TEMPLATES[id]).join(", ")],
             ["Max input", (id) => fmtBytes(TEMPLATES[id].max_input_bytes)],
             ["Max items", (id) => formatInt(TEMPLATES[id].max_items)],

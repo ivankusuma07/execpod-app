@@ -12,14 +12,18 @@ export const metadata = {
 Each template runs on one GPU class with a fixed price per second in USDG, published by `GET /v1/templates`. Prices are stored as integer micro-USDG (6 decimals).
 
 ```text
-cost_base_units = ceil(duration_ms × price_per_sec_micro / 1000)
+cost_base_units = ceil(duration_ms × price_per_sec_micro / 1000) + job_fee_micro
 ```
+
+Every charged job also pays a flat fee of 0.015 USDG. It covers the two transactions ExecPod sends for the job: the payment settlement and the on-chain receipt. Jobs that settle at $0 pay no fee. The quote's estimated and worst-case costs already include it, and `GET /v1/templates` publishes it as `job_fee_usdg`.
+
+Example: a job that uses the GPU for 20.447 s at 0.00023 USDG per second costs 0.004703 + 0.015 = 0.019703 USDG.
 
 The minimum billable time is 1 second. Model load time is billed, and the quote shows it separately. The cost can never exceed the ceiling you signed.
 
 ## The `upto` ceiling
 
-You sign a Permit2 authorization for at most `max_usdg`. ExecPod settles the metered cost, which may be any amount up to the ceiling. The unused part of the authorization is never charged. The job's effective timeout is the smallest of your `max_seconds`, the template's hard cap, and the time `max_usdg` can pay for.
+You sign a Permit2 authorization for at most `max_usdg`. ExecPod settles the metered cost including the flat fee, which may be any amount up to the ceiling. The unused part of the authorization is never charged. The job's effective timeout is the smallest of your `max_seconds`, the template's hard cap, and the time `max_usdg` can pay for after the flat fee.
 
 ## Charge policy
 

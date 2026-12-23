@@ -117,7 +117,7 @@ export function RunPanel(p: {
             text: `Could not read your USDG balance or Permit2 allowance from the ${env.chainName} RPC. The API re-checks both before anything is charged.`,
           };
         return usdg
-          ? { tone: "neutral", text: `Balance ${usdg} USDG. Only metered seconds are charged.` }
+          ? { tone: "neutral", text: `Balance ${usdg} USDG. You never pay more than the cap.` }
           : null;
       case "pending_signature":
         return {
@@ -140,7 +140,7 @@ export function RunPanel(p: {
               waitedMs > LONG_WAIT_MS
                 ? "Still waiting: getting a GPU from Runpod is taking longer than usual. It can take several minutes."
                 : "Your job is in line for a GPU.",
-              "Waiting is free; only GPU time is charged.",
+              "Waiting is free.",
               job?.cancels_at
                 ? `If the job has not finished by ${localTime(job.cancels_at)}, it is cancelled and you pay nothing.`
                 : "",

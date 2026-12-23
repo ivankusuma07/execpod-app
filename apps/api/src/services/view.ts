@@ -69,6 +69,7 @@ export async function jobView(
     run_ms: job.runMs,
     cost_usdg: job.costBase === null ? null : formatUsdg(job.costBase),
     cost_base_units: job.costBase === null ? null : job.costBase.toString(),
+    job_fee_usdg: formatUsdg(job.minJobFeeBase),
     max_usdg: formatUsdg(job.maxUsdgBase),
     input_hash: job.inputHash,
     output_hash: job.outputHash,
