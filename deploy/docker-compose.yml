@@ -1,9 +1,10 @@
-# ExecPod VPS stack (Section 17). Secrets come from /opt/execpod/.env (mode 600), never the image.
+# ExecPod VPS stack (Section 17). Secrets come from .env next to this file (mode 600), never the image.
+# A second stack (mainnet) runs from its own folder with COMPOSE_PROJECT_NAME and EDGE_ALIAS set in its .env.
 name: execpod
 
 x-app: &app
   restart: unless-stopped
-  env_file: /opt/execpod/.env
+  env_file: .env
   networks: [internal]
   logging: { driver: json-file, options: { max-size: "20m", max-file: "5" } }
 

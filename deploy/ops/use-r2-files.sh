@@ -4,7 +4,10 @@
 # Copy the files across first; see deploy/README.md.
 set -eu
 umask 077
-cd /opt/execpod
+# The stack is the folder this script is installed in: /opt/execpod (testnet) or /opt/execpod-mainnet.
+APP=$(cd "$(dirname "$0")/.." && pwd)
+STACK=$(basename "$APP")
+cd "$APP"
 new=.env.new
 trap 'rm -f "$new"' EXIT
 grep -vE '^R2_(ENDPOINT|REGION|FILES_ACCESS_KEY_ID|FILES_SECRET_ACCESS_KEY)=' .env >"$new"
@@ -17,4 +20,4 @@ fi
 cp -p .env .env.prev
 cat "$new" >.env
 docker compose -f docker-compose.yml -f docker-compose.edge.yml --env-file .env up -d --no-deps --wait api
-echo "API restarted; job files are in $(docker exec execpod-api-1 printenv S3_ENDPOINT)"
+echo "API restarted; job files are in $(docker exec "$STACK-api-1" printenv S3_ENDPOINT)"

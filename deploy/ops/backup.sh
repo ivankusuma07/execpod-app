@@ -6,11 +6,14 @@
 #   3. If ops/r2.env holds R2 keys, both are copied to a private Cloudflare R2 bucket. A failed copy fails the
 #      backup, so last-success goes stale and health.sh raises the alert. Without keys, backups stay here.
 set -eu
-DIR=${BACKUP_DIR:-/var/backups/execpod}
+# The stack is the folder this script is installed in: /opt/execpod (testnet) or /opt/execpod-mainnet.
+APP=$(cd "$(dirname "$0")/.." && pwd)
+STACK=$(basename "$APP")
+DIR=${BACKUP_DIR:-/var/backups/$STACK}
 KEEP_DAYS=${KEEP_DAYS:-14}
-ENV_FILE=/opt/execpod/.env
-R2_ENV=${R2_ENV:-/opt/execpod/ops/r2.env}
-R2_BUCKET=${R2_BUCKET:-execpod-backups}
+ENV_FILE=$APP/.env
+R2_ENV=${R2_ENV:-$APP/ops/r2.env}
+R2_BUCKET=${R2_BUCKET:-$STACK-backups}
 RCLONE_IMAGE=rclone/rclone:1.76.1
 ts=$(date -u +%Y%m%dT%H%M%SZ)
 umask 077
@@ -18,8 +21,8 @@ mkdir -p "$DIR/db" "$DIR/files/current" "$DIR/files/changed"
 log() { echo "$(date -u +%FT%TZ) $*"; }
 
 out="$DIR/db/execpod-$ts.dump"
-docker exec execpod-postgres-1 pg_dump -U execpod -d execpod -Fc >"$out.part"
-docker exec -i execpod-postgres-1 pg_restore -l <"$out.part" >/dev/null
+docker exec "$STACK-postgres-1" pg_dump -U execpod -d execpod -Fc >"$out.part"
+docker exec -i "$STACK-postgres-1" pg_restore -l <"$out.part" >/dev/null
 mv "$out.part" "$out"
 log "db ok $(du -h "$out" | cut -f1) $out"
 
@@ -38,7 +41,7 @@ else
     RCLONE_CONFIG_SRC_ENDPOINT=http://s3:9000 >>"$keys"
 fi
 grep '^S3_BUCKET=' "$ENV_FILE" >>"$keys"
-docker run --rm --network execpod_internal --env-file "$keys" \
+docker run --rm --network "${STACK}_internal" --env-file "$keys" \
   -v "$DIR/files:/backup" --entrypoint sh "$RCLONE_IMAGE" -c '
     export RCLONE_CONFIG_SRC_TYPE=s3 RCLONE_CONFIG_SRC_NO_CHECK_BUCKET=true
     rclone sync "src:$S3_BUCKET" /backup/current --backup-dir "/backup/changed/'"$ts"'" --stats-one-line -q'

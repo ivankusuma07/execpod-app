@@ -3,7 +3,8 @@
 # If the API keeps its job files in R2 (.env has R2_ENDPOINT), it also gets the new files key and restarts.
 set -eu
 umask 077
-app=/opt/execpod
+app=$(cd "$(dirname "$0")/.." && pwd)
+stack=$(basename "$app")
 f=${R2_ENV:-$app/ops/r2.env}
 endpoint=$(grep '^R2_ENDPOINT=' "$f")
 ask() { # name, label, length
@@ -19,10 +20,10 @@ ask() { # name, label, length
 printf '%s\n' "$endpoint" >"$f.new"
 trap 'rm -f "$f.new"' EXIT
 echo "Paste each key and press Enter. Nothing is shown while you paste."
-ask R2_BACKUP_ACCESS_KEY_ID "execpod-backups token, Access Key ID" 32
-ask R2_BACKUP_SECRET_ACCESS_KEY "execpod-backups token, Secret Access Key" 64
-ask R2_FILES_ACCESS_KEY_ID "execpod-files token, Access Key ID" 32
-ask R2_FILES_SECRET_ACCESS_KEY "execpod-files token, Secret Access Key" 64
+ask R2_BACKUP_ACCESS_KEY_ID "$stack-backups token, Access Key ID" 32
+ask R2_BACKUP_SECRET_ACCESS_KEY "$stack-backups token, Secret Access Key" 64
+ask R2_FILES_ACCESS_KEY_ID "$stack-files token, Access Key ID" 32
+ask R2_FILES_SECRET_ACCESS_KEY "$stack-files token, Secret Access Key" 64
 mv "$f.new" "$f"
 echo "Saved."
 if grep -q '^R2_ENDPOINT=.' "$app/.env"; then "$app/ops/use-r2-files.sh"; fi
