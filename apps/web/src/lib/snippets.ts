@@ -51,7 +51,7 @@ console.log(result.cost_usdg, result.receipt_tx);`;
 }
 
 export function mcpSnippet(s: SnippetInput): string {
-  return `// claude mcp add execpod -e EXECPOD_CHAIN_ID=${env.chainId} -- npx -y ${MCP_PACKAGE}
+  return `// claude mcp add execpod -e EXECPOD_API_BASE_URL=${env.apiBaseUrl} -e EXECPOD_CHAIN_ID=${env.chainId} -- npx -y ${MCP_PACKAGE}
 run_job(${JSON.stringify(
     {
       template_id: s.templateId,

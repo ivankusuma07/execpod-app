@@ -219,20 +219,21 @@ Open the [playground](https://execpod.vercel.app/playground), connect a wallet o
 
 ### MCP server, for agents
 
-`execpod-mcp` gives Claude, Cursor and other MCP clients five tools: `list_templates`, `quote_job`, `run_job`, `get_job_result` and `verify_receipt`. It is not on npm yet, so build it from this repository:
+`execpod-mcp` gives Claude, Cursor and other MCP clients five tools: `list_templates`, `quote_job`, `run_job`, `get_job_result` and `verify_receipt`. It is on npm as [`execpod-mcp`](https://www.npmjs.com/package/execpod-mcp):
 
 ```bash
-pnpm install && pnpm build
 claude mcp add execpod \
   -e EXECPOD_API_BASE_URL=<api-url> -e EXECPOD_CHAIN_ID=46630 \
-  -- node "$PWD/packages/mcp/dist/index.js"
+  -- npx -y execpod-mcp
 ```
 
-This is read-only. To allow paid jobs, add `EXECPOD_PRIVATE_KEY` for a **dedicated wallet with a small balance**. `MAX_JOB_USDG` (default 0.50) limits each job and `DAILY_CAP_USDG` (default 5.00) limits any 24 hours. See [`packages/mcp`](packages/mcp/README.md).
+The MCP tab in the [playground](https://execpod.vercel.app/playground) shows this command with the API address filled in. This setup is read-only. To allow paid jobs, add `EXECPOD_PRIVATE_KEY` for a **dedicated wallet with a small balance**. `MAX_JOB_USDG` (default 0.50) limits each job and `DAILY_CAP_USDG` (default 5.00) limits any 24 hours. See [`packages/mcp`](packages/mcp/README.md).
 
 ### TypeScript SDK
 
-`@execpod/sdk` is not on npm yet either; use it from this workspace.
+```bash
+npm install @execpod/sdk viem
+```
 
 ```ts
 import { ExecPodClient } from "@execpod/sdk";
@@ -343,7 +344,7 @@ Mainnet must use its own database, buckets, wallets and keys, separate from test
 - [x] Paid testnet jobs completed for all three templates, with on-chain receipts
 - [x] Web app, REST API, SDK and MCP server
 - [x] Off-server backups with a tested restore
-- [ ] SDK and MCP server published on npm
+- [x] [`@execpod/sdk`](https://www.npmjs.com/package/@execpod/sdk) and [`execpod-mcp`](https://www.npmjs.com/package/execpod-mcp) published on npm
 - [ ] Mainnet deployment
 - [ ] Contract audit
 
