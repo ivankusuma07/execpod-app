@@ -68,3 +68,12 @@ test("wrong-network wallet gets a switch prompt, not a pay button", async ({ pag
   await expect(page.getByRole("button", { name: /^Switch to / })).toBeVisible();
   await expect(page.getByRole("button", { name: "Run paid job" })).toHaveCount(0);
 });
+
+test("the MCP snippet sets the API address, which the server requires", async ({ page }) => {
+  await apiEmpty(page);
+  await page.goto("/playground");
+  await page.getByRole("tab", { name: "MCP tool" }).click();
+  await expect(page.locator("#code-panel")).toContainText(
+    /EXECPOD_API_BASE_URL=https?:\/\/\S+ -e EXECPOD_CHAIN_ID=46630 -- npx -y execpod-mcp/,
+  );
+});
