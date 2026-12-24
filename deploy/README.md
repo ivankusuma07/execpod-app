@@ -109,6 +109,7 @@ Scripts in `deploy/ops/`, installed to `/opt/execpod/ops/`, scheduled by `/etc/c
 | `backup.sh` | 03:15 UTC daily | `pg_dump` (checked with `pg_restore -l`) to `/var/backups/execpod/db/`, plus an rclone mirror of the S3 bucket to `files/current/`. Changed or deleted objects move to `files/changed/<timestamp>/`. Keeps 14 days. Then copies both to the private R2 bucket `execpod-backups`, checks the copy, and keeps 14 days of history there too. Log: `/var/log/execpod/backup.log`. |
 | `restore-test.sh` | by hand | Restores the newest dump into a throwaway Postgres with no network and prints the table and job counts. `--r2` uses the newest dump in R2 instead of the local one. |
 | `set-r2-keys.sh` | by hand | Asks for the R2 keys without showing them and writes `ops/r2.env` (root only). Run it again to replace the keys; the API restarts with the new files key. |
+| `set-secret.sh runpod\|telegram` | by hand | Asks for a new Runpod key or Telegram bot token without showing it, checks that it works, then saves it. |
 | `use-r2-files.sh` | by hand | Switches the API's job files to R2, or back to `s3` with `off`. |
 | `health.sh` | every 5 min | Checks that containers are running, API and facilitator health, the files gateway (expects 403), facilitator/relayer gas (`MIN_GAS_WEI`), disk use under 85%, and a backup in the last 26 h. Writes one line to `/var/log/execpod/health.log`, plus `ALERT`/`RECOVERED` lines when the state changes. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `ops/health.env` to also get those messages on Telegram. |
 
