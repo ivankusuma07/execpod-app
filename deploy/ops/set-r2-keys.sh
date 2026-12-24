@@ -6,7 +6,7 @@ umask 077
 app=$(cd "$(dirname "$0")/.." && pwd)
 stack=$(basename "$app")
 f=${R2_ENV:-$app/ops/r2.env}
-endpoint=$(grep '^R2_ENDPOINT=' "$f")
+keep=$(grep -E '^R2_(ENDPOINT|BACKUP_BUCKET)=' "$f")
 ask() { # name, label, length
   local v
   while :; do
@@ -17,7 +17,7 @@ ask() { # name, label, length
   done
   printf '%s=%s\n' "$1" "$v" >>"$f.new"
 }
-printf '%s\n' "$endpoint" >"$f.new"
+printf '%s\n' "$keep" >"$f.new"
 trap 'rm -f "$f.new"' EXIT
 echo "Paste each key and press Enter. Nothing is shown while you paste."
 ask R2_BACKUP_ACCESS_KEY_ID "$stack-backups token, Access Key ID" 32

@@ -70,8 +70,9 @@ To launch, in this order:
    `REGISTRY_OWNER` = the revenue/owner wallet and `RELAYER_ADDRESS` = the mainnet relayer.
 2. Pin the registry in `packages/shared/src/addresses.ts`, release a new SDK and MCP version, and set
    `RECEIPT_REGISTRY_ADDRESS` and `REGISTRY_DEPLOY_BLOCK` in `.env`.
-3. Add a new `RUNPOD_API_KEY` and the endpoint IDs, and separate R2 buckets (`execpod-mainnet-artifacts`,
-   `execpod-mainnet-backups`) with their own tokens.
+3. Set `RUNPOD_API_KEY` and the endpoint IDs, and R2. Mainnet currently shares testnet's Runpod key, R2 keys and
+   `execpod-artifacts` bucket (object names hold random IDs); its backups go to `execpod-backups/mainnet`, set by
+   `R2_BACKUP_BUCKET` in `ops/r2.env`. Replacing a key therefore means replacing it in both stacks.
 4. Set `PUBLIC_BASE_URL`, `WEB_ORIGIN`, `API_DOMAIN` and `FILES_DOMAIN`, add a site to `/opt/edge/sites/` for the
    `execpod-mainnet-api` alias, and start with `docker-compose.edge.yml` too.
 5. Add the `backup.sh` and `health.sh` lines for this folder to cron, and the Telegram values to `ops/health.env`.

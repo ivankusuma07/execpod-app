@@ -336,7 +336,7 @@ Copy [`.env.example`](.env.example) to `.env` and fill in the placeholders. Neve
 
 The web app runs on Vercel. The API, facilitator, Postgres and Redis run with Docker Compose on one server, and GPU workers run on Runpod. Backups are copied to a separate R2 bucket every night. See [`deploy/README.md`](deploy/README.md) and [`workers/README.md`](workers/README.md).
 
-Mainnet must use its own database, buckets, wallets and keys, separate from testnet.
+Mainnet uses its own database, wallets and server secrets, separate from testnet. For now both share one Runpod key and the same R2 buckets; see [`deploy/README.md`](deploy/README.md#mainnet-stack).
 
 ## Status
 

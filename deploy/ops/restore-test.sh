@@ -11,6 +11,7 @@ umask 077
 tmp=$(mktemp -d)
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 if [ "${1:-}" = "--r2" ]; then
+  R2_BUCKET=${R2_BUCKET:-$(sed -n 's/^R2_BACKUP_BUCKET=//p' "${R2_ENV:-$APP/ops/r2.env}")}
   sed -n 's/^R2_ENDPOINT=/RCLONE_CONFIG_R2_ENDPOINT=/p
     s/^R2_BACKUP_ACCESS_KEY_ID=/RCLONE_CONFIG_R2_ACCESS_KEY_ID=/p
     s/^R2_BACKUP_SECRET_ACCESS_KEY=/RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=/p' "${R2_ENV:-$APP/ops/r2.env}" >"$tmp/keys"
