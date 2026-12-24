@@ -102,3 +102,17 @@ for (const route of ROUTES) {
     expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
 }
+
+test("docs examples carry this build's network values, not placeholders", async ({ page }) => {
+  await apiEmpty(page);
+  for (const [route, text] of [
+    ["/docs/quickstart", /EXECPOD_API_BASE_URL=https?:\/\/\S+[\s\S]*EXECPOD_CHAIN_ID=\d+/],
+    ["/docs/sdk", /chainId: \d+,/],
+    ["/docs/receipts", /cast call (0x[0-9a-fA-F]{40}|<REGISTRY>) .* --rpc-url https?:/],
+  ] as const) {
+    await page.goto(route);
+    const main = page.locator("main");
+    await expect(main).toContainText(text);
+    await expect(main).not.toContainText(/%[A-Z_]+%/);
+  }
+});

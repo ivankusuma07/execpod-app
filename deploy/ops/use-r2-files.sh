@@ -19,5 +19,7 @@ if [ "${1:-on}" != off ]; then
 fi
 cp -p .env .env.prev
 cat "$new" >.env
-docker compose -f docker-compose.yml -f docker-compose.edge.yml --env-file .env up -d --no-deps --wait api
+# The same compose files the API is running with (mainnet is not on the edge network before launch).
+files=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$STACK-api-1" | tr ',' ':')
+COMPOSE_FILE=$files docker compose --env-file .env up -d --no-deps --wait api
 echo "API restarted; job files are in $(docker exec "$STACK-api-1" printenv S3_ENDPOINT)"

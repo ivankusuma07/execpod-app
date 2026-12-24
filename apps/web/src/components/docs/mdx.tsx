@@ -1,12 +1,28 @@
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { env } from "@/lib/env";
 
 const slug = (children: unknown) =>
   String(Array.isArray(children) ? children.join("") : children)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+
+/** Placeholders in docs code, filled from this build's network so examples can be copied as they are. */
+const PLACEHOLDERS: Record<string, string> = {
+  "%API_URL%": env.apiBaseUrl,
+  "%CHAIN_ID%": String(env.chainId),
+  "%RPC_URL%": env.rpcUrl,
+  "%REGISTRY%": env.registry ?? "<REGISTRY>",
+};
+const fill = (children: ReactNode) =>
+  typeof children === "string" ? children.replace(/%[A-Z_]+%/g, (k) => PLACEHOLDERS[k] ?? k) : children;
+
+/** Content that only applies to the testnet site (faucets). */
+export function TestnetOnly({ children }: { children: ReactNode }) {
+  return env.isTestnet ? <>{children}</> : null;
+}
 
 /** Typography for MDX pages, matching the docs design reference. */
 export const docsComponents: MDXComponents = {
@@ -44,7 +60,11 @@ export const docsComponents: MDXComponents = {
         {...p}
       />
     ),
-  code: (p) => <code className="mono rounded bg-wash px-1.5 py-0.5 text-[0.88em] text-ink" {...p} />,
+  code: ({ children, ...p }) => (
+    <code className="mono rounded bg-wash px-1.5 py-0.5 text-[0.88em] text-ink" {...p}>
+      {fill(children)}
+    </code>
+  ),
   pre: ({ children, ...p }) => (
     <div className="cut-s mb-5 bg-line p-px">
       <pre

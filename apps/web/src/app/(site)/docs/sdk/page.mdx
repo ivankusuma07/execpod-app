@@ -18,8 +18,8 @@ import { privateKeyToAccount } from "viem/accounts";
 import { ExecPodClient } from "@execpod/sdk";
 
 const ep = new ExecPodClient({
-  apiBaseUrl: "https://api.example",
-  chainId: 46630, // or 4663 for mainnet
+  apiBaseUrl: "%API_URL%",
+  chainId: %CHAIN_ID%,
   account: privateKeyToAccount(process.env.EXECPOD_PRIVATE_KEY as `0x${string}`), // optional
 });
 ```
