@@ -1,12 +1,15 @@
 #!/bin/sh
 # ExecPod health check, run every 5 minutes by /etc/cron.d/execpod. Appends one line per run to
-# /var/log/execpod/health.log ("OK" or "WARN <problems>"), plus ALERT/RECOVERED lines when the state flips.
+# /var/log/<stack>/health.log ("OK" or "WARN <problems>"), plus ALERT/RECOVERED lines when the state flips.
 # If ops/health.env sets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, state flips are also sent there.
 set -u
-OPS=/opt/execpod/ops
-LOG=/var/log/execpod/health.log
-STATE=/var/lib/execpod/health.state
-BACKUP_DIR=${BACKUP_DIR:-/var/backups/execpod}
+# The stack is the folder this script is installed in: /opt/execpod (testnet) or /opt/execpod-mainnet.
+APP=$(cd "$(dirname "$0")/.." && pwd)
+STACK=$(basename "$APP")
+OPS=$APP/ops
+LOG=/var/log/$STACK/health.log
+STATE=/var/lib/$STACK/health.state
+BACKUP_DIR=${BACKUP_DIR:-/var/backups/$STACK}
 mkdir -p "$(dirname "$LOG")" "$(dirname "$STATE")"
 # health.env: API_DOMAIN, FILES_DOMAIN, RPC_URL, FACILITATOR_ADDRESS, RELAYER_ADDRESS, MIN_GAS_WEI (public values only)
 . "$OPS/health.env"
@@ -14,16 +17,16 @@ problems=""
 add() { problems="${problems:+$problems; }$1"; }
 
 # Job files are in R2 when .env has R2_ENDPOINT; the local s3 and files containers then no longer matter.
-R2=$(sed -n 's/^R2_ENDPOINT=//p' /opt/execpod/.env)
+R2=$(sed -n 's/^R2_ENDPOINT=//p' "$APP/.env")
 for s in api facilitator postgres redis $([ -n "$R2" ] || echo s3 files); do
-  [ "$(docker inspect -f '{{.State.Running}}' "execpod-$s-1" 2>/dev/null)" = true ] || add "$s not running"
+  [ "$(docker inspect -f '{{.State.Running}}' "$STACK-$s-1" 2>/dev/null)" = true ] || add "$s not running"
 done
 curl -fsS -m 15 "https://$API_DOMAIN/v1/health" 2>/dev/null | grep -q '"ok":true' || add "api health failed"
-docker exec execpod-api-1 wget -qO- -T 10 http://facilitator:8788/health 2>/dev/null | grep -q '"ok":true' ||
+docker exec "$STACK-api-1" wget -qO- -T 10 http://facilitator:8788/health 2>/dev/null | grep -q '"ok":true' ||
   add "facilitator health failed"
 if [ -n "$R2" ]; then
   # Through the API's own settings, so a revoked or replaced key is noticed too.
-  docker exec execpod-api-1 node --input-type=module -e '
+  docker exec "$STACK-api-1" node --input-type=module -e '
     import { S3Client, HeadBucketCommand } from "@aws-sdk/client-s3";
     const e = process.env;
     await new S3Client({ endpoint: e.S3_ENDPOINT, region: e.S3_REGION, forcePathStyle: true, maxAttempts: 2,
@@ -60,7 +63,7 @@ prev=$(cat "$STATE" 2>/dev/null || echo OK)
 if [ -z "$problems" ]; then state=OK; line="$now OK"; else state=WARN; line="$now WARN $problems"; fi
 echo "$line" >>"$LOG"
 if [ "$state" != "$prev" ]; then
-  [ "$state" = WARN ] && msg="ALERT execpod: $problems" || msg="RECOVERED execpod: all checks pass"
+  [ "$state" = WARN ] && msg="ALERT $STACK: $problems" || msg="RECOVERED $STACK: all checks pass"
   echo "$now $msg" >>"$LOG"
   if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
     curl -fsS -m 15 -o /dev/null "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \

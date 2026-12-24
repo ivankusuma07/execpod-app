@@ -60,8 +60,8 @@ jobs:
         run: node packages/shared/scripts/gen-abi.mjs && git diff --exit-code packages/shared/src/abi.generated.ts
 
   fork-e2e:
-    # Full paid-job loop on an Anvil fork of Robinhood Chain Testnet (real Permit2 + upto proxy).
-    # Depends on the public testnet RPC, so it runs on demand and on pushes to main.
+    # Full paid-job loop on local Anvil forks: testnet, then a mainnet rehearsal with real USDG (nothing is sent to
+    # either chain). Depends on the public RPCs, so it runs on demand and on pushes to main.
     if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -74,7 +74,7 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm vitest run test/fork.e2e.test.ts
+      - run: pnpm vitest run test/fork.e2e.test.ts test/fork.mainnet.e2e.test.ts
         working-directory: apps/api
         env: { RUN_FORK_TESTS: "1" }
 

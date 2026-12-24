@@ -51,6 +51,34 @@ $C up -d api facilitator          # once .env has the wallet, key and contract v
   `docker exec edge-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then the same with `reload`.
 - Addresses: `https://execpod-api.185-147-159-149.sslip.io` and `https://execpod-files.185-147-159-149.sslip.io`.
 
+## Mainnet stack
+
+Mainnet runs on the same VPS as a second Compose project in `/opt/execpod-mainnet`, with its own `.env`, database,
+volumes, network, wallets and keys. `COMPOSE_PROJECT_NAME=execpod-mainnet` and `EDGE_ALIAS=execpod-mainnet` in that
+`.env` keep it apart from testnet; the scripts in `ops/` act on the folder they are installed in.
+
+Until launch it runs with `docker-compose.yml` alone, so it is not on the `edge` network, and `JOBS_ENABLED=false`:
+
+```bash
+cd /opt/execpod-mainnet
+docker compose -f docker-compose.yml --env-file .env up -d --wait postgres redis s3 api facilitator   # never "caddy"
+```
+
+To launch, in this order:
+
+1. Fund the facilitator, relayer and deployer, then deploy the registry (`contracts/README.md`) with
+   `REGISTRY_OWNER` = the revenue/owner wallet and `RELAYER_ADDRESS` = the mainnet relayer.
+2. Pin the registry in `packages/shared/src/addresses.ts`, release a new SDK and MCP version, and set
+   `RECEIPT_REGISTRY_ADDRESS` and `REGISTRY_DEPLOY_BLOCK` in `.env`.
+3. Add a new `RUNPOD_API_KEY` and the endpoint IDs, and separate R2 buckets (`execpod-mainnet-artifacts`,
+   `execpod-mainnet-backups`) with their own tokens.
+4. Set `PUBLIC_BASE_URL`, `WEB_ORIGIN`, `API_DOMAIN` and `FILES_DOMAIN`, add a site to `/opt/edge/sites/` for the
+   `execpod-mainnet-api` alias, and start with `docker-compose.edge.yml` too.
+5. Add the `backup.sh` and `health.sh` lines for this folder to cron, and the Telegram values to `ops/health.env`.
+6. Set `JOBS_ENABLED=true`, run one paid job per template, and verify each receipt before announcing it.
+
+`apps/api/test/fork.mainnet.e2e.test.ts` rehearses a paid job in real USDG on a local fork of mainnet.
+
 ## Local development
 
 ```bash

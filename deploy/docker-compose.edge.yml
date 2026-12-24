@@ -9,7 +9,7 @@ services:
   api:
     networks:
       internal: {}
-      edge: { aliases: [execpod-api] }
+      edge: { aliases: ["${EDGE_ALIAS:-execpod}-api"] }
 
   # Forwards only the S3 gateway port. The Host header is kept, so pre-signed URL signatures still match.
   files:
@@ -18,7 +18,7 @@ services:
     command: ["caddy", "reverse-proxy", "--from", ":9000", "--to", "s3:9000"]
     networks:
       internal: {}
-      edge: { aliases: [execpod-files] }
+      edge: { aliases: ["${EDGE_ALIAS:-execpod}-files"] }
     depends_on: [s3]
 
 networks:
