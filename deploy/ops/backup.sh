@@ -13,6 +13,8 @@ DIR=${BACKUP_DIR:-/var/backups/$STACK}
 KEEP_DAYS=${KEEP_DAYS:-14}
 ENV_FILE=$APP/.env
 R2_ENV=${R2_ENV:-$APP/ops/r2.env}
+# R2_BACKUP_BUCKET in r2.env may name a folder too ("execpod-backups/mainnet"), so two stacks can share one bucket.
+R2_BUCKET=${R2_BUCKET:-$(sed -n 's/^R2_BACKUP_BUCKET=//p' "$R2_ENV" 2>/dev/null || true)}
 R2_BUCKET=${R2_BUCKET:-$STACK-backups}
 RCLONE_IMAGE=rclone/rclone:1.76.1
 ts=$(date -u +%Y%m%dT%H%M%SZ)

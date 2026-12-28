@@ -1,3 +1,5 @@
+import { TestnetOnly } from "@/components/docs/mdx";
+
 export const metadata = {
   title: "Quickstart (MCP)",
   description: "Give an agent GPU jobs with the ExecPod MCP server.",
@@ -7,14 +9,12 @@ export const metadata = {
 
 `execpod-mcp` is a stdio MCP server. Without a key it is read-only: it lists templates, quotes jobs, fetches results and verifies receipts. With a key it can also run paid jobs, within the spending caps below.
 
-> The MCP tab in the [Playground](/playground) shows the command below with the API address already filled in.
-
 ## Claude Code
 
 ```bash
 claude mcp add execpod \
-  -e EXECPOD_API_BASE_URL=https://api.example \
-  -e EXECPOD_CHAIN_ID=46630 \
+  -e EXECPOD_API_BASE_URL=%API_URL% \
+  -e EXECPOD_CHAIN_ID=%CHAIN_ID% \
   -- npx -y execpod-mcp
 ```
 
@@ -29,8 +29,8 @@ To allow paid jobs, add `-e EXECPOD_PRIVATE_KEY=0x…`. Use a dedicated wallet t
       "command": "npx",
       "args": ["-y", "execpod-mcp"],
       "env": {
-        "EXECPOD_API_BASE_URL": "https://api.example",
-        "EXECPOD_CHAIN_ID": "46630"
+        "EXECPOD_API_BASE_URL": "%API_URL%",
+        "EXECPOD_CHAIN_ID": "%CHAIN_ID%"
       }
     }
   }
@@ -67,4 +67,10 @@ To allow paid jobs, add `-e EXECPOD_PRIVATE_KEY=0x…`. Use a dedicated wallet t
 
 ## One-time approval
 
-The first paid job needs a USDG approval to Permit2. That one transaction costs a little ETH for gas; job payments themselves are settled by the ExecPod facilitator. On testnet, get ETH from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com) and test USDG from the Playground's faucet button.
+The first paid job needs a USDG approval to Permit2. That one transaction costs a little ETH for gas; job payments themselves are settled by the ExecPod facilitator.
+
+<TestnetOnly>
+
+On testnet, get ETH from the [Robinhood Chain faucet](https://faucet.testnet.chain.robinhood.com) and test USDG from the Playground's faucet button.
+
+</TestnetOnly>
