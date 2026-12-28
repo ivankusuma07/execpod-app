@@ -39,7 +39,7 @@ const created = await ep.run({
   params: { max_tokens: 256 },
   input: readFileSync("./prompts.jsonl"),
   maxUsdg: "0.50",
-  maxSeconds: 120,
+  maxSeconds: 300,
 });
 
 const job = await ep.waitForJob(created.job_id, { accessToken: created.access_token });

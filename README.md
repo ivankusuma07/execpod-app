@@ -254,7 +254,7 @@ const job = await ep.run({
   model: "Qwen/Qwen2.5-7B-Instruct",
   input: '{"id":"q1","prompt":"Explain Permit2 in one sentence."}\n',
   maxUsdg: "0.50", // the most this job can cost
-  maxSeconds: 120,
+  maxSeconds: 300,
 });
 const done = await ep.waitForJob(job.job_id, { accessToken: job.access_token });
 const proof = await ep.verifyReceipt(job.job_id, { accessToken: job.access_token });

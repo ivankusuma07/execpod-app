@@ -32,7 +32,7 @@ const job = await ep.run({
   params: { max_tokens: 128 },
   input: '{"id":"q1","prompt":"Explain Permit2 in one sentence."}\n',
   maxUsdg: "0.50", // hard ceiling; the SDK refuses to sign anything larger
-  maxSeconds: 120,
+  maxSeconds: 300,
 });
 const done = await ep.waitForJob(job.job_id, { accessToken: job.access_token });
 const output = await ep.getOutput(done); // bytes, checked against output_hash

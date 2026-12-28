@@ -33,7 +33,8 @@ type ParamSpec = {
   enum?: string[];
 };
 const DEFAULT_MAX_SECONDS: Record<TemplateId, number> = {
-  "batch-inference": 120,
+  // Loading the 7B model alone takes 93 to 109 s, and a job that hits its limit is still charged.
+  "batch-inference": 300,
   embedding: 60,
   "light-finetune": 600,
 };
