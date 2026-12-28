@@ -9,9 +9,9 @@ No accounts, API keys, prepaid balance or servers to manage. The wallet is the l
 | | |
 |---|---|
 | **App** | [www.execpod.run](https://www.execpod.run) ([playground](https://www.execpod.run/playground), [explorer](https://www.execpod.run/explorer), [docs](https://www.execpod.run/docs)) |
-| **API** | `https://testnet-api.execpod.run` ([OpenAPI schema](https://testnet-api.execpod.run/v1/openapi.json)) |
+| **API** | Mainnet: `https://api.execpod.run` ([OpenAPI schema](https://api.execpod.run/v1/openapi.json)). Testnet: `https://testnet-api.execpod.run` |
 | **Packages** | [`@execpod/sdk`](https://www.npmjs.com/package/@execpod/sdk) and [`execpod-mcp`](https://www.npmjs.com/package/execpod-mcp) on npm |
-| **Network** | Robinhood Chain Testnet (chain ID `46630`). On mainnet (`4663`) the receipt registry and the API (`https://api.execpod.run`) are live, but the website still uses testnet and no real paid job has been run yet. |
+| **Network** | The website runs on Robinhood Chain mainnet (chain ID `4663`) and charges **real USDG**. The testnet API (`46630`) stays up for development. No real paid job has been run on mainnet yet. |
 | **Payment** | USDG through [x402](https://www.x402.org) `upto` and Permit2 |
 | **Compute** | Runpod Serverless, 24 GB GPUs (L4, RTX A5000 or RTX 3090) |
 
@@ -217,7 +217,7 @@ Please report security problems privately to the maintainer, not in a public iss
 
 ### Website
 
-Open the [playground](https://www.execpod.run/playground), connect a wallet on Robinhood Chain Testnet, get [test ETH](https://faucet.testnet.chain.robinhood.com) and use the faucet button for test USDG. Quotes and receipts work without a wallet.
+Open the [playground](https://www.execpod.run/playground), connect a wallet on Robinhood Chain and hold some USDG, plus a little ETH for the one-time Permit2 approval. Paid jobs there cost real USDG. To try it for free, use the testnet API below with [test ETH](https://faucet.testnet.chain.robinhood.com) and the SDK's `claimTestUsdg()`. Quotes and receipts work without a wallet.
 
 ### MCP server, for agents
 
@@ -355,7 +355,7 @@ Mainnet uses its own database, wallets and server secrets, separate from testnet
 - [x] SDK and MCP server 0.1.1 on npm, with the mainnet registry address
 - [x] Mainnet API live at `https://api.execpod.run`
 - [ ] One paid mainnet job per template, each receipt verified
-- [ ] Website switched to mainnet
+- [x] Website switched to mainnet
 - [ ] Contract audit
 
 The original specification is in [`execpod-dev-brief-v2.md`](execpod-dev-brief-v2.md). Where it differs from the code, the code is right.
