@@ -63,7 +63,7 @@ test("the token is not mentioned until its address is set", async ({ page }) => 
   await expect(page.locator("#faq")).toBeVisible();
   await expect(page.locator("#token")).toHaveCount(0);
   await expect(page.locator("footer")).toContainText("ExecPod · Robinhood Chain");
-  await expect(page.locator("body")).not.toContainText("EPOD");
+  await expect(page.locator("body")).not.toContainText("official CA");
 });
 
 test("reduced motion: the landing page hides nothing", async ({ page }) => {

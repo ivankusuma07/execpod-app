@@ -16,6 +16,7 @@ const raw = {
   walletConnectProjectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID,
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
   token: process.env.NEXT_PUBLIC_TOKEN_ADDRESS,
+  tokenSymbol: process.env.NEXT_PUBLIC_TOKEN_SYMBOL,
   xUrl: process.env.NEXT_PUBLIC_X_URL,
   telegramUrl: process.env.NEXT_PUBLIC_TELEGRAM_URL,
 };
@@ -49,8 +50,10 @@ export const env = {
   /** null until deployed: the UI then shows [CONTRACT_ADDRESS] rather than inventing one. */
   registry: addr(raw.registry) ?? ADDRESSES[chainId].receiptRegistry,
   usdg: addr(raw.usdg) ?? ADDRESSES[chainId].usdg,
-  /** $EPOD, on the site's own chain. null until launch: the landing page then hides the token section and the footer drops ($EPOD). */
+  /** Token contract on the site's own chain. null hides the token section and the footer symbol. */
   token: addr(raw.token),
+  /** Token symbol without the dollar sign. Shown only together with `token`. */
+  tokenSymbol: /^[A-Za-z0-9]{1,12}$/.test(raw.tokenSymbol ?? "") ? raw.tokenSymbol! : null,
   apiBaseUrl: url(raw.apiBaseUrl) ?? "http://localhost:8787",
   walletConnectProjectId: raw.walletConnectProjectId || null,
   siteUrl: url(raw.siteUrl) ?? "http://localhost:3000",
