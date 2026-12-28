@@ -3,6 +3,7 @@ import Image from "next/image";
 import { HeroPreview } from "@/components/landing/hero-preview";
 import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { Telemetry } from "@/components/landing/telemetry";
+import { TokenCa } from "@/components/landing/token-ca";
 import { LinkButton } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Frame } from "@/components/ui/frame";
@@ -473,6 +474,19 @@ export default function Landing() {
           <Telemetry />
         </Frame>
       </section>
+
+      {/* TOKEN: hidden until the contract address is set */}
+      {env.token ? (
+        <section
+          id="token"
+          aria-labelledby="token-title"
+          className="mx-auto max-w-[1240px] scroll-mt-20 px-6 pt-10"
+        >
+          <Frame outerClassName={reveal()} className="px-6 py-10 sm:px-10 sm:py-12">
+            <TokenCa address={env.token} />
+          </Frame>
+        </section>
+      ) : null}
 
       {/* FAQ */}
       <section
