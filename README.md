@@ -187,7 +187,7 @@ stateDiagram-v2
 | Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` | same |
 | `x402UptoPermit2Proxy` | `0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002` | same |
 
-Both ExecPod testnet contracts are source-verified on Blockscout.
+Both registries and the testnet `MockUSDG` are source-verified on Blockscout.
 
 **`ExecPodReceiptRegistry`** holds no funds: it has no payable functions and no token logic. Only approved relayers can write. A second receipt for the same job reverts. The owner uses OpenZeppelin `Ownable2Step`, can pause recording, and cannot renounce ownership.
 

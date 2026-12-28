@@ -23,11 +23,11 @@ Claude Code:
 
 ```bash
 # Read-only (quotes, results, receipt verification)
-claude mcp add execpod -e EXECPOD_API_BASE_URL=https://<api-domain> -- npx -y execpod-mcp
+claude mcp add execpod -e EXECPOD_API_BASE_URL=https://testnet-api.execpod.run -- npx -y execpod-mcp
 
 # Paid (testnet). Use a dedicated low-balance wallet.
 claude mcp add execpod \
-  -e EXECPOD_API_BASE_URL=https://<api-domain> -e EXECPOD_CHAIN_ID=46630 \
+  -e EXECPOD_API_BASE_URL=https://testnet-api.execpod.run -e EXECPOD_CHAIN_ID=46630 \
   -e EXECPOD_PRIVATE_KEY=0x... -e MAX_JOB_USDG=0.50 -e DAILY_CAP_USDG=5.00 \
   -- npx -y execpod-mcp
 ```
@@ -41,7 +41,7 @@ Cursor (`.cursor/mcp.json` or `~/.cursor/mcp.json`):
       "command": "npx",
       "args": ["-y", "execpod-mcp"],
       "env": {
-        "EXECPOD_API_BASE_URL": "https://<api-domain>",
+        "EXECPOD_API_BASE_URL": "https://testnet-api.execpod.run",
         "EXECPOD_CHAIN_ID": "46630",
         "EXECPOD_PRIVATE_KEY": "0x...",
         "MAX_JOB_USDG": "0.50",
