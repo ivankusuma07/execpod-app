@@ -29,6 +29,10 @@ const jetbrains = localFont({
 const DESCRIPTION =
   "ExecPod runs locked AI compute templates on Runpod serverless GPUs. Agents authorize a USDG cap via x402, pay only for exact seconds used, and get an on-chain receipt hash.";
 
+/** "@name" from the X profile link, for the link preview tags. */
+const xName = env.xUrl ? new URL(env.xUrl).pathname.split("/")[1] : undefined;
+const X_HANDLE = xName ? `@${xName}` : undefined;
+
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
   title: { default: "ExecPod: pay per GPU second", template: "%s · ExecPod" },
@@ -39,7 +43,12 @@ export const metadata: Metadata = {
     title: "ExecPod: pay per GPU second",
     description: DESCRIPTION,
   },
-  twitter: { card: "summary_large_image", title: "ExecPod: pay per GPU second", description: DESCRIPTION },
+  twitter: {
+    card: "summary_large_image",
+    ...(X_HANDLE ? { site: X_HANDLE, creator: X_HANDLE } : {}),
+    title: "ExecPod: pay per GPU second",
+    description: DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#F3F5F1", width: "device-width", initialScale: 1 };

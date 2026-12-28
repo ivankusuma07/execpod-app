@@ -8,7 +8,8 @@ No accounts, API keys, prepaid balance or servers to manage. The wallet is the l
 
 | | |
 |---|---|
-| **App** | [www.execpod.run](https://www.execpod.run) ([playground](https://www.execpod.run/playground), [explorer](https://www.execpod.run/explorer), [docs](https://www.execpod.run/docs)) |
+| **App** | [www.execpod.run](https://www.execpod.run) ([playground](https://www.execpod.run/playground), [explorer](https://www.execpod.run/explorer), [docs](https://www.execpod.run/docs), [terms](https://www.execpod.run/terms)) |
+| **X** | [@execpod_run](https://x.com/execpod_run) |
 | **API** | Mainnet: `https://api.execpod.run` ([OpenAPI schema](https://api.execpod.run/v1/openapi.json)). Testnet: `https://testnet-api.execpod.run` |
 | **Packages** | [`@execpod/sdk`](https://www.npmjs.com/package/@execpod/sdk) and [`execpod-mcp`](https://www.npmjs.com/package/execpod-mcp) on npm |
 | **Network** | The website runs on Robinhood Chain mainnet (chain ID `4663`) and charges **real USDG**. The testnet API (`46630`) stays up for development. No real paid job has been run on mainnet yet. |

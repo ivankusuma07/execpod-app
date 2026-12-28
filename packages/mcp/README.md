@@ -1,5 +1,7 @@
 # execpod-mcp
 
+Website: [execpod.run](https://www.execpod.run) · Docs: [execpod.run/docs](https://www.execpod.run/docs) · X: [@execpod_run](https://x.com/execpod_run)
+
 MCP server (stdio) that lets an agent quote, run and verify ExecPod GPU jobs: three locked templates, paid per GPU-second
 in USDG on Robinhood Chain via x402 `upto`. The agent signs a Permit2 authorization for a **ceiling**; only the metered cost
 (GPU seconds plus a flat fee per job) is settled, and infrastructure failures cost $0.

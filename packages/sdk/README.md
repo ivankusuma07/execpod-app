@@ -1,5 +1,7 @@
 # @execpod/sdk
 
+Website: [execpod.run](https://www.execpod.run) · Docs: [execpod.run/docs](https://www.execpod.run/docs) · X: [@execpod_run](https://x.com/execpod_run)
+
 TypeScript client for ExecPod: run one of three locked GPU templates (batch inference, embeddings, light LoRA
 fine-tune) and pay per GPU-second in USDG on Robinhood Chain via x402 `upto`. You sign a Permit2 authorization for a
 **ceiling** (`maxUsdg`); after the job, only the metered cost (GPU seconds plus a flat fee per
