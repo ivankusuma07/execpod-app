@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/",
     "/playground",
     "/explorer",
+    "/terms",
     "/acceptable-use",
     ...DOCS_NAV.flatMap((g) => g.items.map((i) => i.href)),
   ];
