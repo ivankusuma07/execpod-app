@@ -1,0 +1,6 @@
+# ExecPod mainnet scheduled jobs. Install as /etc/cron.d/execpod-mainnet (root:root, 644).
+# /var/log/execpod-mainnet must exist first, or the backup line cannot open its log.
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+35 3 * * * root /opt/execpod-mainnet/ops/backup.sh >>/var/log/execpod-mainnet/backup.log 2>&1
+*/5 * * * * root /opt/execpod-mainnet/ops/health.sh

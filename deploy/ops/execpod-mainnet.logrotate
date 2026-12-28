@@ -1,0 +1,9 @@
+# Install as /etc/logrotate.d/execpod-mainnet.
+/var/log/execpod-mainnet/*.log {
+	weekly
+	rotate 8
+	compress
+	delaycompress
+	missingok
+	notifempty
+}
