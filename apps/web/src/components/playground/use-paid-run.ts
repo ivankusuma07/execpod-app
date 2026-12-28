@@ -13,7 +13,14 @@ import { type JobResponse } from "@execpod/shared/schemas/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { erc20Abi, maxUint256, type Address, type Hex } from "viem";
 import { toAccount } from "viem/accounts";
-import { useAccount, usePublicClient, useReadContract, useWalletClient, useWriteContract } from "wagmi";
+import {
+  useAccount,
+  useBytecode,
+  usePublicClient,
+  useReadContract,
+  useWalletClient,
+  useWriteContract,
+} from "wagmi";
 import { env } from "@/lib/env";
 import { outputBytes } from "@/lib/output";
 import { tokenKey } from "@/lib/sdk";
@@ -22,6 +29,7 @@ import { tokenKey } from "@/lib/sdk";
 export type Phase =
   | "disconnected"
   | "wrong_network"
+  | "unsupported_wallet"
   | "needs_allowance"
   | "insufficient_usdg"
   | "ready"
@@ -51,6 +59,17 @@ type Flow =
   | { kind: "running"; jobId: Hex; job: JobResponse | null; queuedAt: number; runningAt: number | null }
   | { kind: "success"; job: JobResponse; output: Output; signed: boolean }
   | { kind: "error"; code: string; message: string; jobId?: Hex };
+
+/**
+ * EIP-7702 delegates whose accounts reject the plain signature Permit2 passes them (checked on chain with
+ * isValidSignature). They want the hash wrapped first, which would make the wallet show an opaque hash instead
+ * of the USDG cap, so these accounts are turned away before they approve or sign anything.
+ */
+const UNSUPPORTED_DELEGATES = [
+  "0x69007702764179f14f51cdce752f4f775d74e139", // Alchemy sma-7702 1.0.0
+];
+export const SMART_ACCOUNT_MESSAGE =
+  "This address is a smart account (EIP-7702), and its signatures do not work with Permit2 payments. Connect a regular wallet address that holds USDG.";
 
 const POLL_MS = 2_000;
 const MAX_WAIT_MS = 35 * 60_000;
@@ -88,6 +107,11 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
     query: { enabled },
   });
 
+  const code = useBytecode({ address, chainId: env.chainId, query: { enabled } });
+  const unsupportedWallet = UNSUPPORTED_DELEGATES.some(
+    (d) => code.data?.toLowerCase() === `0xef0100${d.slice(2)}`,
+  );
+
   let ceiling = 0n;
   try {
     ceiling = parseUsdg(maxUsdg);
@@ -112,11 +136,13 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
                 ? "disconnected"
                 : wrongNetwork
                   ? "wrong_network"
-                  : allowance.data !== undefined && !allowanceOk
-                    ? "needs_allowance"
-                    : balance.data !== undefined && !balanceOk
-                      ? "insufficient_usdg"
-                      : "ready";
+                  : unsupportedWallet
+                    ? "unsupported_wallet"
+                    : allowance.data !== undefined && !allowanceOk
+                      ? "needs_allowance"
+                      : balance.data !== undefined && !balanceOk
+                        ? "insufficient_usdg"
+                        : "ready";
 
   const sendTx = useCallback(
     async (what: "approve" | "faucet") => {
@@ -239,6 +265,13 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
 }
 
 function toError(e: unknown): Extract<Flow, { kind: "error" }> {
+  if (e instanceof ExecPodApiError && e.message.includes("invalid_permit2_signature"))
+    return {
+      kind: "error",
+      code: e.code,
+      message:
+        "The wallet's signature was not accepted, so nothing was charged. This happens with some smart accounts. Try a regular wallet address.",
+    };
   if (e instanceof ExecPodApiError || e instanceof ExecPodSafetyError)
     return { kind: "error", code: e.code, message: e.message };
   const msg = e instanceof Error ? e.message : String(e);

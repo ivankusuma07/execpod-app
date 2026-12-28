@@ -9,7 +9,7 @@ import { Button } from "../ui/button";
 import { Frame } from "../ui/frame";
 import { ExternalIcon } from "../ui/icons";
 import { Pill } from "../ui/pill";
-import type { Phase, usePaidRun } from "./use-paid-run";
+import { SMART_ACCOUNT_MESSAGE, type Phase, type usePaidRun } from "./use-paid-run";
 
 type Flow = ReturnType<typeof usePaidRun>["flow"];
 type Tone = "neutral" | "amber" | "red";
@@ -42,7 +42,9 @@ export function RunPanel(p: {
   }, [f.kind]);
 
   const approving = f.kind === "tx" && f.what === "approve";
-  const allowanceDone = !["disconnected", "wrong_network", "needs_allowance"].includes(p.phase) && !approving;
+  const allowanceDone =
+    !["disconnected", "wrong_network", "unsupported_wallet", "needs_allowance"].includes(p.phase) &&
+    !approving;
   const signed = f.kind === "running" || f.kind === "success";
   const ran = f.kind === "success" || Boolean(job && ["completed", "failed", "timeout"].includes(job.status));
   const settled = f.kind === "success";
@@ -101,6 +103,8 @@ export function RunPanel(p: {
           tone: "amber",
           text: `Your wallet is on another network. Switch to ${env.chainName} (${env.chainId}).`,
         };
+      case "unsupported_wallet":
+        return { tone: "amber", text: SMART_ACCOUNT_MESSAGE };
       case "needs_allowance":
         return {
           tone: "amber",
@@ -179,6 +183,12 @@ export function RunPanel(p: {
         return (
           <Button onClick={p.onSwitch} disabled={p.switching} className="w-full">
             {p.switching ? "Switching…" : `Switch to ${env.chainName}`}
+          </Button>
+        );
+      case "unsupported_wallet":
+        return (
+          <Button disabled className="w-full">
+            Use another wallet address
           </Button>
         );
       case "needs_allowance":
