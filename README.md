@@ -352,7 +352,7 @@ Mainnet uses its own database, wallets and server secrets, separate from testnet
 - [x] [`@execpod/sdk`](https://www.npmjs.com/package/@execpod/sdk) and [`execpod-mcp`](https://www.npmjs.com/package/execpod-mcp) published on npm
 - [x] Own domain: `www.execpod.run`
 - [x] Receipt registry deployed and verified on mainnet
-- [ ] SDK and MCP server 0.1.1 on npm, with the mainnet registry address
+- [x] SDK and MCP server 0.1.1 on npm, with the mainnet registry address
 - [ ] Mainnet API open for paid jobs
 - [ ] Contract audit
 
