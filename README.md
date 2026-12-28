@@ -8,7 +8,7 @@ No accounts, API keys, prepaid balance or servers to manage. The wallet is the l
 
 | | |
 |---|---|
-| **App** | [execpod.vercel.app](https://execpod.vercel.app) ([playground](https://execpod.vercel.app/playground), [explorer](https://execpod.vercel.app/explorer), [docs](https://execpod.vercel.app/docs)) |
+| **App** | [www.execpod.run](https://www.execpod.run) ([playground](https://www.execpod.run/playground), [explorer](https://www.execpod.run/explorer), [docs](https://www.execpod.run/docs)) |
 | **Network** | Robinhood Chain Testnet (chain ID `46630`). Mainnet (`4663`) is not live yet. |
 | **Payment** | USDG through [x402](https://www.x402.org) `upto` and Permit2 |
 | **Compute** | Runpod Serverless, 24 GB GPUs (L4, RTX A5000 or RTX 3090) |
@@ -136,7 +136,7 @@ Anyone can verify a job from public data:
 2. `paymentTx` succeeded and moved exactly `costUsdg` from the requester.
 3. The output file hashes to `outputHash`, for whoever can read the output.
 
-The [explorer](https://execpod.vercel.app/explorer), `ep.verifyReceipt()` in the SDK and the `verify_receipt` MCP tool all do this.
+The [explorer](https://www.execpod.run/explorer), `ep.verifyReceipt()` in the SDK and the `verify_receipt` MCP tool all do this.
 
 ### Wallet roles
 
@@ -215,7 +215,7 @@ Please report security problems privately to the maintainer, not in a public iss
 
 ### Website
 
-Open the [playground](https://execpod.vercel.app/playground), connect a wallet on Robinhood Chain Testnet, get [test ETH](https://faucet.testnet.chain.robinhood.com) and use the faucet button for test USDG. Quotes and receipts work without a wallet.
+Open the [playground](https://www.execpod.run/playground), connect a wallet on Robinhood Chain Testnet, get [test ETH](https://faucet.testnet.chain.robinhood.com) and use the faucet button for test USDG. Quotes and receipts work without a wallet.
 
 ### MCP server, for agents
 
@@ -227,7 +227,7 @@ claude mcp add execpod \
   -- npx -y execpod-mcp
 ```
 
-The MCP tab in the [playground](https://execpod.vercel.app/playground) shows this command with the API address filled in. This setup is read-only. To allow paid jobs, add `EXECPOD_PRIVATE_KEY` for a **dedicated wallet with a small balance**. `MAX_JOB_USDG` (default 0.50) limits each job and `DAILY_CAP_USDG` (default 5.00) limits any 24 hours. See [`packages/mcp`](packages/mcp/README.md).
+The MCP tab in the [playground](https://www.execpod.run/playground) shows this command with the API address filled in. This setup is read-only. To allow paid jobs, add `EXECPOD_PRIVATE_KEY` for a **dedicated wallet with a small balance**. `MAX_JOB_USDG` (default 0.50) limits each job and `DAILY_CAP_USDG` (default 5.00) limits any 24 hours. See [`packages/mcp`](packages/mcp/README.md).
 
 ### TypeScript SDK
 
