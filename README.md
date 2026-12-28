@@ -12,9 +12,9 @@ No accounts, API keys, prepaid balance or servers to manage. The wallet is the l
 | **X** | [@execpod_run](https://x.com/execpod_run) |
 | **API** | Mainnet: `https://api.execpod.run` ([OpenAPI schema](https://api.execpod.run/v1/openapi.json)). Testnet: `https://testnet-api.execpod.run` |
 | **Packages** | [`@execpod/sdk`](https://www.npmjs.com/package/@execpod/sdk) and [`execpod-mcp`](https://www.npmjs.com/package/execpod-mcp) on npm |
-| **Network** | The website runs on Robinhood Chain mainnet (chain ID `4663`) and charges **real USDG**. The testnet API (`46630`) stays up for development. No real paid job has been run on mainnet yet. |
+| **Network** | The website runs on Robinhood Chain mainnet (chain ID `4663`) and charges **real USDG**. The testnet API (`46630`) stays up for development. All three templates passed a real paid job on mainnet on 2026-12-28. |
 | **Payment** | USDG through [x402](https://www.x402.org) `upto` and Permit2 |
-| **Compute** | Runpod Serverless, 24 GB GPUs (L4, RTX A5000 or RTX 3090) |
+| **Compute** | Runpod Serverless, 24 GB GPUs (L4, RTX A5000, RTX 3090 or a 24 GB slice of an RTX PRO 6000) |
 
 > **ExecPod is not trustless compute.** A receipt proves what ExecPod reported and links it to the USDG payment. It does not prove that the computation was correct.
 
@@ -355,7 +355,7 @@ Mainnet uses its own database, wallets and server secrets, separate from testnet
 - [x] Receipt registry deployed and verified on mainnet
 - [x] SDK and MCP server 0.1.1 on npm, with the mainnet registry address
 - [x] Mainnet API live at `https://api.execpod.run`
-- [ ] One paid mainnet job per template, each receipt verified
+- [x] One paid mainnet job per template, each receipt verified
 - [x] Website switched to mainnet
 - [ ] Contract audit
 

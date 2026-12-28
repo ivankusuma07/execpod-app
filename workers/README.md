@@ -10,7 +10,7 @@ models and pinned revisions come from
 | `embedding@1.0.0` | `embedding` | `AMPERE_24` (24 GB) | BAAI/bge-large-en-v1.5 |
 | `light-finetune@1.0.0` | `light_finetune` | `AMPERE_24` (24 GB) | Qwen/Qwen2.5-1.5B-Instruct |
 
-`AMPERE_24` is Runpod's 24 GB pool (L4, RTX A5000, RTX 3090). A job runs on any card in the pool, so
+`AMPERE_24` is Runpod's 24 GB pool (L4, RTX A5000, RTX 3090, RTX PRO 6000 MIG 24 GB). A job runs on any card in the pool, so
 receipts record the pool id as `gpuType`.
 
 ## Guarantees
@@ -40,7 +40,7 @@ receipts record the pool id as `gpuType`.
 | Setting | Value | Why |
 |---|---|---|
 | Type | Queue-based | the API uses `/run`, `/status`, `/cancel` |
-| GPU | `AMPERE_24`, fallback `ADA_24` only after re-pricing | price in `templates.json` follows the pool |
+| GPU | `AMPERE_24` (`light-finetune` excludes the L4 and RTX 3090 since 2026-12-28: no serverless stock), fallback `ADA_24` only after re-pricing | price in `templates.json` follows the pool |
 | Model | the template's model, e.g. `Qwen/Qwen2.5-7B-Instruct` | cached model, pinned to the revision in `templates.json` |
 | Min / max workers | 0 / 3 | scale to zero; no always-on cost |
 | Idle timeout | 5 s | idle seconds are billed to ExecPod |

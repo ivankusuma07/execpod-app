@@ -72,7 +72,7 @@ To stop new paid jobs, set `JOBS_ENABLED=false` in `.env` and restart only the A
 docker compose -f docker-compose.yml -f docker-compose.edge.yml --env-file .env up -d --wait api
 ```
 
-The launch steps, in order (1 to 5 are done; in 6, the paid jobs are still to run):
+The launch steps, in order (all done on 2026-12-28):
 
 1. Fund the facilitator, relayer and deployer, then deploy the registry (`contracts/README.md`) with
    `REGISTRY_OWNER` = the revenue/owner wallet and `RELAYER_ADDRESS` = the mainnet relayer.
