@@ -1,6 +1,7 @@
 "use client";
 
 import { formatUsdg } from "@execpod/shared/money";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { env } from "@/lib/env";
 import { elapsed, formatInt, localTime } from "@/lib/format";
@@ -310,6 +311,13 @@ export function RunPanel(p: {
           </>
         ) : null}
       </div>
+      <p className="mt-1.5 mb-0 text-center text-xs text-muted">
+        By running a job you agree to the{" "}
+        <Link href="/terms" className="text-muted underline underline-offset-2">
+          terms
+        </Link>
+        .
+      </p>
     </Frame>
   );
 }

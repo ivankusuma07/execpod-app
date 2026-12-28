@@ -2,7 +2,16 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { apiDown, apiEmpty, expect, test } from "./fixtures";
 
-const ROUTES = ["/", "/playground", "/explorer", "/docs", "/docs/rest", "/docs/billing", "/acceptable-use"];
+const ROUTES = [
+  "/",
+  "/playground",
+  "/explorer",
+  "/docs",
+  "/docs/rest",
+  "/docs/billing",
+  "/terms",
+  "/acceptable-use",
+];
 
 /** Scroll through the page so every scroll reveal plays, then wait for the transitions to finish. */
 async function settleReveals(page: Page) {

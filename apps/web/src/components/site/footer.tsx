@@ -9,6 +9,7 @@ export function Footer() {
     { href: "/docs", label: "Docs" },
     ...(env.telegramUrl ? [{ href: env.telegramUrl, label: "Telegram", external: true }] : []),
     { href: blockscout, label: "Blockscout", external: true },
+    { href: "/terms", label: "Terms" },
     { href: "/acceptable-use", label: "Acceptable use" },
   ];
   return (
