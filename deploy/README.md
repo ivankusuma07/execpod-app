@@ -49,7 +49,8 @@ $C up -d api facilitator          # once .env has the wallet, key and contract v
   so the `s3` container itself stays on the internal network.
 - `execpod.caddy` goes in `/opt/edge/sites/`. Validate, then reload:
   `docker exec edge-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then the same with `reload`.
-- Addresses: `https://execpod-api.185-147-159-149.sslip.io` and `https://execpod-files.185-147-159-149.sslip.io`.
+- Addresses: `https://testnet-api.execpod.run` (the older `https://execpod-api.185-147-159-149.sslip.io` still works) and
+  `https://execpod-files.185-147-159-149.sslip.io`. `api.execpod.run` and `files.execpod.run` are reserved for mainnet.
 
 ## Mainnet stack
 
@@ -93,7 +94,7 @@ pnpm --filter @execpod/api dev
 The testnet VPS keeps job inputs and outputs in the private R2 bucket `execpod-artifacts`: downloads are several times
 faster than from the VPS. `docker-compose.yml` uses R2 when `.env` has the `R2_*` lines, otherwise the `s3` service.
 
-1. Bucket CORS: allow `GET` and `PUT` from the web origin, any header.
+1. Bucket CORS: allow `GET` and `PUT` from the web origin (`https://www.execpod.run`), any header.
 2. Add the R2 endpoint to `NEXT_PUBLIC_FILES_ORIGIN` on Vercel and redeploy the web app, or its CSP blocks the files.
 3. Copy the existing objects from `s3` to the bucket with rclone, then run `ops/use-r2-files.sh`. Copy once more
    afterwards for anything written in between.

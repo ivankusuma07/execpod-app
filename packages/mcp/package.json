@@ -1,6 +1,6 @@
 {
   "name": "execpod-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for ExecPod: quote, run and verify metered GPU jobs paid in USDG (x402 upto) on Robinhood Chain.",
   "license": "MIT",
   "type": "module",

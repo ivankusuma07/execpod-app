@@ -15,7 +15,8 @@ export const ADDRESSES: Record<SupportedChainId, ChainAddresses> = {
     permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
     uptoPermit2Proxy: "0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002",
     usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
-    receiptRegistry: null,
+    // Mainnet deploy of 2026-12-28, block 148211412: contracts/deployments/4663.json.
+    receiptRegistry: "0x050d2A7956186bA2A4f3171304F7c9DE9F26acc8",
   },
   // Testnet deploy of 2026-12-22, block 167815850: contracts/deployments/46630.json.
   46630: {

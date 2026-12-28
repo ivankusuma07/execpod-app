@@ -8,8 +8,10 @@ No accounts, API keys, prepaid balance or servers to manage. The wallet is the l
 
 | | |
 |---|---|
-| **App** | [execpod.vercel.app](https://execpod.vercel.app) ([playground](https://execpod.vercel.app/playground), [explorer](https://execpod.vercel.app/explorer), [docs](https://execpod.vercel.app/docs)) |
-| **Network** | Robinhood Chain Testnet (chain ID `46630`). Mainnet (`4663`) is not live yet. |
+| **App** | [www.execpod.run](https://www.execpod.run) ([playground](https://www.execpod.run/playground), [explorer](https://www.execpod.run/explorer), [docs](https://www.execpod.run/docs)) |
+| **API** | `https://testnet-api.execpod.run` ([OpenAPI schema](https://testnet-api.execpod.run/v1/openapi.json)) |
+| **Packages** | [`@execpod/sdk`](https://www.npmjs.com/package/@execpod/sdk) and [`execpod-mcp`](https://www.npmjs.com/package/execpod-mcp) on npm |
+| **Network** | Robinhood Chain Testnet (chain ID `46630`). On mainnet (`4663`) the receipt registry is deployed, but jobs are not open yet. |
 | **Payment** | USDG through [x402](https://www.x402.org) `upto` and Permit2 |
 | **Compute** | Runpod Serverless, 24 GB GPUs (L4, RTX A5000 or RTX 3090) |
 
@@ -136,7 +138,7 @@ Anyone can verify a job from public data:
 2. `paymentTx` succeeded and moved exactly `costUsdg` from the requester.
 3. The output file hashes to `outputHash`, for whoever can read the output.
 
-The [explorer](https://execpod.vercel.app/explorer), `ep.verifyReceipt()` in the SDK and the `verify_receipt` MCP tool all do this.
+The [explorer](https://www.execpod.run/explorer), `ep.verifyReceipt()` in the SDK and the `verify_receipt` MCP tool all do this.
 
 ### Wallet roles
 
@@ -182,12 +184,12 @@ stateDiagram-v2
 
 | Contract | Testnet `46630` | Mainnet `4663` |
 |---|---|---|
-| `ExecPodReceiptRegistry` | [`0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7`](https://explorer.testnet.chain.robinhood.com/address/0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7) | not deployed |
+| `ExecPodReceiptRegistry` | [`0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7`](https://explorer.testnet.chain.robinhood.com/address/0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7) | [`0x050d2A7956186bA2A4f3171304F7c9DE9F26acc8`](https://robinhoodchain.blockscout.com/address/0x050d2A7956186bA2A4f3171304F7c9DE9F26acc8) |
 | USDG | [`0xec42B212c0A11e67374238Fd2733A4E29104b1d1`](https://explorer.testnet.chain.robinhood.com/address/0xec42B212c0A11e67374238Fd2733A4E29104b1d1) (`MockUSDG`, **no value**) | [`0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`](https://robinhoodchain.blockscout.com/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168) |
 | Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` | same |
 | `x402UptoPermit2Proxy` | `0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002` | same |
 
-Both ExecPod testnet contracts are source-verified on Blockscout.
+Both registries and the testnet `MockUSDG` are source-verified on Blockscout.
 
 **`ExecPodReceiptRegistry`** holds no funds: it has no payable functions and no token logic. Only approved relayers can write. A second receipt for the same job reverts. The owner uses OpenZeppelin `Ownable2Step`, can pause recording, and cannot renounce ownership.
 
@@ -215,7 +217,7 @@ Please report security problems privately to the maintainer, not in a public iss
 
 ### Website
 
-Open the [playground](https://execpod.vercel.app/playground), connect a wallet on Robinhood Chain Testnet, get [test ETH](https://faucet.testnet.chain.robinhood.com) and use the faucet button for test USDG. Quotes and receipts work without a wallet.
+Open the [playground](https://www.execpod.run/playground), connect a wallet on Robinhood Chain Testnet, get [test ETH](https://faucet.testnet.chain.robinhood.com) and use the faucet button for test USDG. Quotes and receipts work without a wallet.
 
 ### MCP server, for agents
 
@@ -223,11 +225,11 @@ Open the [playground](https://execpod.vercel.app/playground), connect a wallet o
 
 ```bash
 claude mcp add execpod \
-  -e EXECPOD_API_BASE_URL=<api-url> -e EXECPOD_CHAIN_ID=46630 \
+  -e EXECPOD_API_BASE_URL=https://testnet-api.execpod.run -e EXECPOD_CHAIN_ID=46630 \
   -- npx -y execpod-mcp
 ```
 
-The MCP tab in the [playground](https://execpod.vercel.app/playground) shows this command with the API address filled in. This setup is read-only. To allow paid jobs, add `EXECPOD_PRIVATE_KEY` for a **dedicated wallet with a small balance**. `MAX_JOB_USDG` (default 0.50) limits each job and `DAILY_CAP_USDG` (default 5.00) limits any 24 hours. See [`packages/mcp`](packages/mcp/README.md).
+The MCP tab in the [playground](https://www.execpod.run/playground) shows the same command. This setup is read-only. To allow paid jobs, add `EXECPOD_PRIVATE_KEY` for a **dedicated wallet with a small balance**. `MAX_JOB_USDG` (default 0.50) limits each job and `DAILY_CAP_USDG` (default 5.00) limits any 24 hours. See [`packages/mcp`](packages/mcp/README.md).
 
 ### TypeScript SDK
 
@@ -240,7 +242,7 @@ import { ExecPodClient } from "@execpod/sdk";
 import { privateKeyToAccount } from "viem/accounts";
 
 const ep = new ExecPodClient({
-  apiBaseUrl: process.env.EXECPOD_API_BASE_URL!,
+  apiBaseUrl: "https://testnet-api.execpod.run",
   chainId: 46630,
   account: privateKeyToAccount(process.env.EXECPOD_PRIVATE_KEY as `0x${string}`),
 });
@@ -259,6 +261,8 @@ console.log(done.cost_usdg, proof.verified);
 ```
 
 ### REST API
+
+The testnet base URL is `https://testnet-api.execpod.run`. Full reference: [REST docs](https://www.execpod.run/docs/rest).
 
 | Endpoint | Purpose |
 |---|---|
@@ -327,14 +331,15 @@ pnpm build
 | Workers | `cd workers && uv sync && uv run pytest` |
 | Website in a browser | `pnpm --filter @execpod/web build && pnpm --filter @execpod/web e2e` |
 | Full paid job on a testnet fork | `cd apps/api && RUN_FORK_TESTS=1 pnpm vitest run test/fork.e2e.test.ts` |
+| Full paid job on a mainnet fork | `cd apps/api && RUN_FORK_TESTS=1 pnpm vitest run test/fork.mainnet.e2e.test.ts` |
 
-The fork test runs a job through the real Permit2, `upto` proxy, facilitator, relayer and indexer on a local Anvil copy of testnet, with a simulated GPU worker.
+The fork tests run a job through the real Permit2, `upto` proxy, facilitator, relayer and indexer on a local Anvil copy of the chain, with a simulated GPU worker. The mainnet one pays in real USDG on the copy; nothing is sent to the real chain. Run `forge build` in `contracts` first.
 
 Copy [`.env.example`](.env.example) to `.env` and fill in the placeholders. Never commit a `.env` file or a private key.
 
 ## Deployment
 
-The web app runs on Vercel. The API, facilitator, Postgres and Redis run with Docker Compose on one server, and GPU workers run on Runpod. Backups are copied to a separate R2 bucket every night. See [`deploy/README.md`](deploy/README.md) and [`workers/README.md`](workers/README.md).
+The web app runs on Vercel at `www.execpod.run`. The API, facilitator, Postgres and Redis run with Docker Compose on one server, and GPU workers run on Runpod. Backups are copied to a separate R2 bucket every night. See [`deploy/README.md`](deploy/README.md) and [`workers/README.md`](workers/README.md).
 
 Mainnet uses its own database, wallets and server secrets, separate from testnet. For now both share one Runpod key and the same R2 buckets; see [`deploy/README.md`](deploy/README.md#mainnet-stack).
 
@@ -345,7 +350,10 @@ Mainnet uses its own database, wallets and server secrets, separate from testnet
 - [x] Web app, REST API, SDK and MCP server
 - [x] Off-server backups with a tested restore
 - [x] [`@execpod/sdk`](https://www.npmjs.com/package/@execpod/sdk) and [`execpod-mcp`](https://www.npmjs.com/package/execpod-mcp) published on npm
-- [ ] Mainnet deployment
+- [x] Own domain: `www.execpod.run`
+- [x] Receipt registry deployed and verified on mainnet
+- [x] SDK and MCP server 0.1.1 on npm, with the mainnet registry address
+- [ ] Mainnet API open for paid jobs
 - [ ] Contract audit
 
 The original specification is in [`execpod-dev-brief-v2.md`](execpod-dev-brief-v2.md). Where it differs from the code, the code is right.

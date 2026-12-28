@@ -14,7 +14,7 @@ import type { McpConfig } from "./config.js";
 import { DailyCapError, type SpendLedger } from "./ledger.js";
 import { PathError, readInside, writeInside } from "./paths.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 /** Outputs up to this size are returned inline when they are UTF-8 text. */
 const INLINE_OUTPUT_LIMIT = 32 * 1024;
 const MAX_FILE_INPUT = 8 * 1024 * 1024;

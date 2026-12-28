@@ -1,6 +1,6 @@
 # ExecPod site for a shared edge Caddy. Install as /opt/edge/sites/execpod.caddy, then reload Caddy.
 # Upstreams are aliases on the "edge" network (see docker-compose.edge.yml).
-execpod-api.185-147-159-149.sslip.io {
+testnet-api.execpod.run, execpod-api.185-147-159-149.sslip.io {
 	encode zstd gzip
 	reverse_proxy execpod-api:8787 {
 		header_up X-Forwarded-For {remote_host}

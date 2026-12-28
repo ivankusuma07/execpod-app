@@ -154,14 +154,14 @@ export default function Landing() {
       {/* HERO IMAGE */}
       <div className="relative -mb-10 h-[clamp(220px,44vw,620px)] w-full overflow-hidden">
         <Image
-          src="/images/hero-monolith.webp"
-          alt="White monolith with cut corners in a misty meadow"
+          src="/images/hero-mark.webp"
+          alt="ExecPod logo as a white and green sculpture in a misty meadow"
           fill
           priority
           fetchPriority="high"
           sizes="100vw"
           className="object-cover [mask-image:linear-gradient(to_bottom,#000_0%,#000_55%,transparent_100%)]"
-          style={{ objectPosition: "60% 55%" }}
+          style={{ objectPosition: "60% 38%" }}
         />
       </div>
 

@@ -1,6 +1,6 @@
 {
   "name": "@execpod/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "ExecPod client: metered GPU jobs on Robinhood Chain, paid per second in USDG via x402 upto, with on-chain receipt verification.",
   "license": "MIT",
   "type": "module",
