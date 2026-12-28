@@ -182,7 +182,7 @@ stateDiagram-v2
 
 | Contract | Testnet `46630` | Mainnet `4663` |
 |---|---|---|
-| `ExecPodReceiptRegistry` | [`0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7`](https://explorer.testnet.chain.robinhood.com/address/0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7) | not deployed |
+| `ExecPodReceiptRegistry` | [`0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7`](https://explorer.testnet.chain.robinhood.com/address/0xc76f3Ad90627035caAE826E4B961e1843CE1f1A7) | [`0x050d2A7956186bA2A4f3171304F7c9DE9F26acc8`](https://robinhoodchain.blockscout.com/address/0x050d2A7956186bA2A4f3171304F7c9DE9F26acc8) |
 | USDG | [`0xec42B212c0A11e67374238Fd2733A4E29104b1d1`](https://explorer.testnet.chain.robinhood.com/address/0xec42B212c0A11e67374238Fd2733A4E29104b1d1) (`MockUSDG`, **no value**) | [`0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`](https://robinhoodchain.blockscout.com/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168) |
 | Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` | same |
 | `x402UptoPermit2Proxy` | `0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002` | same |
