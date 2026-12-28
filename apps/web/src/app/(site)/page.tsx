@@ -102,7 +102,7 @@ const FAQ: [string, string][] = [
   ["What if the worker crashes?", "Infrastructure or worker failures settle at $0 USDG."],
   [
     "Is the compute trustless?",
-    "No. GPUs run on managed Runpod serverless infrastructure. ExecPod writes verifiable execution receipts (input hash, output hash, duration, cost) to Robinhood Chain. Smart contracts are currently unaudited.",
+    "No. GPUs run on managed Runpod serverless infrastructure. ExecPod writes verifiable execution receipts (input hash, output hash, duration, cost) to Robinhood Chain.",
   ],
   [
     "Can I test without connecting a wallet?",
@@ -362,12 +362,12 @@ export default function Landing() {
             <MiniPanel>
               <Row k="ETH balance" v="0" tone="green" />
               <Row k="USDG balance" v="0" tone="green" />
-              <Row k="audit" v="unaudited" tone="amber" />
+              <Row k="payable functions" v="0" tone="green" />
             </MiniPanel>
             <h3 className="mt-2 mb-0 text-[19px] font-semibold">Zero fund custody</h3>
             <p className="m-0 text-[15px] leading-relaxed text-muted">
               ExecPodReceiptRegistry stores only job hashes, duration, and settled cost. The contract never
-              holds user deposits. (Unaudited)
+              holds user deposits.
             </p>
           </Frame>
           <Frame outerClassName={reveal(3)} className="flex flex-col gap-4 p-6">

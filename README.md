@@ -15,7 +15,7 @@ No accounts, API keys, prepaid balance or servers to manage. The wallet is the l
 | **Payment** | USDG through [x402](https://www.x402.org) `upto` and Permit2 |
 | **Compute** | Runpod Serverless, 24 GB GPUs (L4, RTX A5000 or RTX 3090) |
 
-> **The contracts are unaudited.** ExecPod is not trustless compute. A receipt proves what ExecPod reported and links it to the USDG payment. It does not prove that the computation was correct.
+> **ExecPod is not trustless compute.** A receipt proves what ExecPod reported and links it to the USDG payment. It does not prove that the computation was correct.
 
 ## Contents
 

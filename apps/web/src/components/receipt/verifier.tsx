@@ -484,7 +484,7 @@ export function ReceiptVerifier({ jobId }: { jobId: string }) {
 
           <p className="m-0 rounded-lg border border-dashed border-line px-5 py-4.5 text-[13px] leading-relaxed text-muted">
             A receipt proves what was recorded and paid. It does not prove the GPU work itself, which runs on
-            managed Runpod infrastructure. ExecPod contracts are unaudited.
+            managed Runpod infrastructure.
           </p>
         </aside>
       </section>

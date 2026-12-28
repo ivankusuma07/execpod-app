@@ -304,7 +304,7 @@ export function createServer(d: ServerDeps): McpServer {
     {
       title: "Verify a job receipt on chain",
       description:
-        "Compares the API's job record with the on-chain ExecPodReceiptRegistry (unaudited, zero-custody) and the USDG payment transfer; recomputes the output hash when the output is readable.",
+        "Compares the API's job record with the on-chain ExecPodReceiptRegistry (zero-custody) and the USDG payment transfer; recomputes the output hash when the output is readable.",
       inputSchema: { job_id: z.string().regex(/^0x[0-9a-fA-F]{64}$/) },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },

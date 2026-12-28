@@ -6,7 +6,7 @@ fine-tune) and pay per GPU-second in USDG on Robinhood Chain via x402 `upto`. Yo
 job, never above the ceiling) is settled. Infrastructure failures cost $0.
 Every paid job gets an on-chain receipt you can verify.
 
-> The receipt registry is **unaudited** and holds zero funds. A receipt shows what ExecPod's relayer recorded and links
+> The receipt registry holds zero funds. A receipt shows what ExecPod's relayer recorded and links
 > the USDG payment. It does not prove the computation was correct.
 
 ```ts
