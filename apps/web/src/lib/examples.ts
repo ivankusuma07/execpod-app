@@ -23,7 +23,7 @@ const cost = meteredCostBase({ durationMs, ...billing });
 const items = 100;
 const estTokens = 6_000;
 const est = estimateDurationMs(t, items, estTokens);
-const maxSeconds = 120;
+const maxSeconds = 300;
 const timeout = effectiveTimeoutSec({
   maxSeconds,
   hardCapSec: t.hard_cap_sec,

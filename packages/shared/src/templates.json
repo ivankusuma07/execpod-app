@@ -31,7 +31,7 @@
       },
       "quote": {
         "measured": true,
-        "load_ms": 93457,
+        "load_ms": 110000,
         "overhead_ms": 820,
         "per_item_ms": 22.9762,
         "per_token_ms": 0

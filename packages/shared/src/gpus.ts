@@ -8,7 +8,11 @@ export const GPU_TYPES = ["AMPERE_24", "ADA_24", "ADA_48_PRO"] as const;
 export const GPU_INFO: Readonly<
   Record<(typeof GPU_TYPES)[number], { label: string; vramGb: number; cards: string }>
 > = {
-  AMPERE_24: { label: "24 GB GPU", vramGb: 24, cards: "L4, RTX A5000 or RTX 3090" },
+  AMPERE_24: {
+    label: "24 GB GPU",
+    vramGb: 24,
+    cards: "L4, RTX A5000, RTX 3090 or a slice of an RTX PRO 6000",
+  },
   ADA_24: { label: "24 GB GPU", vramGb: 24, cards: "RTX 4090" },
   ADA_48_PRO: { label: "48 GB GPU", vramGb: 48, cards: "L40, L40S or RTX 6000 Ada" },
 };
