@@ -1,6 +1,6 @@
-# ExecPod ($EPOD) — Detailed Development Brief (v2)
+# ExecPod — Detailed Development Brief (v2)
 
-> **Purpose:** Engineering-ready build brief for **ExecPod (`$EPOD`)**, a serverless pay-per-job GPU runner for AI agents on **Robinhood Chain**, powered by **Modal** serverless GPUs and **x402 USDG** usage-based billing.
+> **Purpose:** Engineering-ready build brief for **ExecPod**, a serverless pay-per-job GPU runner for AI agents on **Robinhood Chain**, powered by **Modal** serverless GPUs and **x402 USDG** usage-based billing.
 >
 > **What changed from v1:** adds system architecture, the exact x402 payment mechanism (`upto` scheme over Permit2), a billing formula and charge policy, a job state machine, full API request/response schemas, database schema, per-template worker specs and caps, a hardened contract spec, MCP/SDK tool schemas, security, testing, deployment and per-milestone definitions of done. Landing copy and design system are kept from v1 with small corrections. Section 20 records the founder's decisions; anything marked **[DEFAULT]** is still open and uses that default.
 
@@ -9,7 +9,6 @@
 ## 1. Project Overview
 
 - **Project Name:** ExecPod
-- **Token:** `$EPOD` is launched as a token when the project launches. In v1 the product does **not** use it: all job payments are USDG, and the token launch is a separate workstream from this build. Never mix token price or market data into the app's telemetry.
 - **One-liner:** Serverless pay-per-job GPU execution for AI agents on Robinhood Chain — pay per GPU second in USDG via x402, verify every run on-chain.
 - **Target Chain:**
   - Robinhood Chain Mainnet — `chainId: 4663`, gas token ETH, explorer `https://robinhoodchain.blockscout.com`, public RPC `https://rpc.mainnet.chain.robinhood.com` (rate-limited; use a provider RPC such as Alchemy in production).
@@ -530,7 +529,7 @@ Build the landing page at `/` with the exact section sequence below. Keep copy s
   `Open /receipts/<job_id>. It compares the API record with ExecPodReceiptRegistry on Robinhood Chain and links the USDG payment transaction.`
 
 ### Section 9: Footer
-- Left: `ExecPod ($EPOD) · Robinhood Chain · Unaudited smart contracts`
+- Left: `ExecPod · Robinhood Chain · Unaudited smart contracts`
 - Right links (placeholders): `[X]([X_URL])`, `[Docs]([DOCS_URL])`, `[Telegram]([TELEGRAM_URL])`, `[Blockscout]([BLOCKSCOUT_URL]/address/[CONTRACT_ADDRESS])`
 
 ---
@@ -643,13 +642,12 @@ CI (GitHub Actions): `pnpm lint`, `pnpm typecheck`, `pnpm test`, `forge test`, `
 ## 20. Founder Decisions (answered 2026-12-21) and Remaining Questions
 
 Decided:
-1. `$EPOD` launches as a token alongside the project. Decided: the token has **no role in the v1 app**; jobs are paid in USDG only. Token utility can be considered for v1.1.
-2. Markup is **+10%** over Modal's per-second GPU rate (`PRICE_MARKUP_BPS=1000`).
-3. Model load time inside the container **is billed**, shown as its own line; queue and container boot are not.
-4. Jobs that hit the user's own `max_seconds` or spend cap pay for the time used, up to the cap.
-5. Testnet uses our own `MockUSDG` (Section 10.1).
-6. One model per template in v1 (★ in Section 7.2); the rest follow in v1.1.
-7. Hosting: frontend on Vercel, all other services on a VPS (Section 17).
+1. Markup is **+10%** over Modal's per-second GPU rate (`PRICE_MARKUP_BPS=1000`).
+2. Model load time inside the container **is billed**, shown as its own line; queue and container boot are not.
+3. Jobs that hit the user's own `max_seconds` or spend cap pay for the time used, up to the cap.
+4. Testnet uses our own `MockUSDG` (Section 10.1).
+5. One model per template in v1 (★ in Section 7.2); the rest follow in v1.1.
+6. Hosting: frontend on Vercel, all other services on a VPS (Section 17).
 
 Still open (defaults apply):
 - Output privacy: private by default, 7-day retention. [DEFAULT]
@@ -661,7 +659,7 @@ Still open (defaults apply):
 ## 21. Ready-to-Paste Prompt for Claude
 
 ```text
-Read the attached ExecPod ($EPOD) development brief v2 carefully and build it in phases.
+Read the attached ExecPod development brief v2 carefully and build it in phases.
 
 Before writing code:
 1. List unfilled placeholders ([RPC_URL], [CONTRACT_ADDRESS], [API_BASE_URL], [BLOCKSCOUT_URL], [WALLETCONNECT_PROJECT_ID], storage/DB URLs, social links) and use .env.example placeholders so everything builds locally.

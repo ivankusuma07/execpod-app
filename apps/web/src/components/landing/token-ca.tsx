@@ -4,20 +4,21 @@ import { Pill } from "@/components/ui/pill";
 import { env, explorerUrl } from "@/lib/env";
 
 /**
- * The official $EPOD contract address (CA). The landing page renders it only when NEXT_PUBLIC_TOKEN_ADDRESS
+ * The official token contract address (CA). The landing page renders it only when NEXT_PUBLIC_TOKEN_ADDRESS
  * is set. No price, chart or buy link: the token has no role in the product.
  */
 export function TokenCa({ address }: { address: string }) {
   const url = explorerUrl("address", address);
+  const name = env.tokenSymbol ? `$${env.tokenSymbol}` : null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-7">
       <div className="min-w-0 flex-[1_1_320px]">
         <div className="eyebrow mb-3.5">TOKEN</div>
         <h2 id="token-title" className="h-display m-0 mb-3 text-[clamp(28px,3vw,40px)] leading-[1.08]">
-          $EPOD contract address
+          {name ?? "Token"} contract address
         </h2>
         <p className="m-0 max-w-[460px] text-[15px] leading-relaxed text-muted">
-          You do not need $EPOD to use ExecPod. Jobs are paid in USDG only.
+          You do not need {name ?? "the token"} to use ExecPod. Jobs are paid in USDG only.
         </p>
       </div>
       <div className="min-w-0 flex-[1.2_1_420px]">
