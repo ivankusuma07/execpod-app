@@ -1,10 +1,12 @@
 # execpod-mcp
 
+Website: [execpod.run](https://www.execpod.run) · Docs: [execpod.run/docs](https://www.execpod.run/docs) · X: [@execpod_run](https://x.com/execpod_run)
+
 MCP server (stdio) that lets an agent quote, run and verify ExecPod GPU jobs: three locked templates, paid per GPU-second
 in USDG on Robinhood Chain via x402 `upto`. The agent signs a Permit2 authorization for a **ceiling**; only the metered cost
 (GPU seconds plus a flat fee per job) is settled, and infrastructure failures cost $0.
 
-> The receipt registry is **unaudited** and holds zero funds. A receipt records what ExecPod's relayer attested and links
+> The receipt registry holds zero funds. A receipt records what ExecPod's relayer attested and links
 > the USDG payment. It does not prove the computation was correct.
 
 ## Tools

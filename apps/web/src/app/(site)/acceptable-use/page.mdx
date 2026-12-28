@@ -30,11 +30,11 @@ Each template uses one model, and its license applies to what you do with the ou
 ## Your data
 
 - Inputs and outputs are private to the wallet that paid for the job. Reading an output needs that wallet's signature or the access token returned when the job was created.
-- Stored inputs and outputs are deleted after 7 days.
+- Stored inputs and outputs are deleted after 7 days. Backup copies can remain for up to 16 days after that.
 - On-chain receipts are public and permanent: they contain hashes of your input and output, never the content itself.
 
 ## No guarantees
 
-ExecPod is not trustless compute. GPUs run on Runpod, and the contracts are unaudited. Do not send data you cannot afford to have processed by a third-party GPU provider: job inputs reach the worker inline or through a short-lived download link, and Runpod keeps a job's result for up to 30 minutes.
+ExecPod is not trustless compute. GPUs run on Runpod. Do not send data you cannot afford to have processed by a third-party GPU provider: job inputs reach the worker inline or through a short-lived download link, and Runpod keeps a job's result for up to 30 minutes.
 
 </div>

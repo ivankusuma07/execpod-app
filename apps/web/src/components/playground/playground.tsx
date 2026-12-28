@@ -270,7 +270,7 @@ export function Playground() {
                 ))}
               </select>
               <span className="text-[13px] text-muted">
-                One audited model per template in v1. Others are rejected before payment.
+                One approved model per template in v1. Others are rejected before payment.
               </span>
             </div>
 

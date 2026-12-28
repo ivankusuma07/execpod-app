@@ -1,6 +1,6 @@
 # ExecPod contracts (Foundry)
 
-> **Unaudited.** `ExecPodReceiptRegistry` is a minimal, write-once receipt log that holds **zero user funds**:
+> `ExecPodReceiptRegistry` is a minimal, write-once receipt log that holds **zero user funds**:
 > no payable functions, no `receive`/`fallback`, no token logic. Payments move payer → revenue wallet through
 > Permit2 and the x402 `upto` proxy; a receipt only links to that transfer (`paymentTx`). A receipt records what
 > ExecPod's relayer attested. It does not prove the computation was correct.

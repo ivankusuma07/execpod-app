@@ -31,12 +31,12 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
   );
 }
 
-export function Unaudited() {
+export function ZeroCustody() {
   return (
-    <p className="mt-0 mb-5 rounded-md border border-amber-line bg-amber-wash px-5 py-4 text-[15px] leading-relaxed text-amber">
-      <b className="font-semibold">Unaudited.</b> ExecPodReceiptRegistry has not been audited. It holds zero
-      user funds: it has no payable functions and never moves tokens. Payments go from your wallet to the
-      ExecPod revenue wallet through Permit2.
+    <p className="mt-0 mb-5 rounded-md border border-line bg-page px-5 py-4 text-[15px] leading-relaxed text-muted">
+      <b className="font-semibold">Zero custody.</b> ExecPodReceiptRegistry holds zero user funds: it has no
+      payable functions and never moves tokens. Payments go from your wallet to the ExecPod revenue wallet
+      through Permit2.
     </p>
   );
 }

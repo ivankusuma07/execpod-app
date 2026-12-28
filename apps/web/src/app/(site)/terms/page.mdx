@@ -1,0 +1,104 @@
+import { Contact, TestnetOnly } from "@/components/docs/mdx";
+
+export const metadata = {
+  title: "Terms of service",
+  description: "The terms for using the ExecPod website, API, SDK, MCP server and contracts.",
+};
+
+<div className="mx-auto max-w-[760px] px-6 pt-14 pb-24">
+
+# Terms of service
+
+Last updated: December 28, 2026
+
+These terms are between you and the ExecPod project ("ExecPod", "we"). They cover the ExecPod website, API, SDK, MCP server and smart contracts (the "service"). By using the service, you agree to them. If you do not agree, do not use it.
+
+If you use the service for an organization, or let an AI agent use it with your wallet, you accept these terms for that organization and are responsible for what the agent does.
+
+## What ExecPod does
+
+ExecPod runs fixed AI templates on GPUs rented from Runpod. You pay per job in USDG on Robinhood Chain, and each charged job gets a receipt on-chain.
+
+A receipt shows what ExecPod reported and links it to your payment. It does not prove that the computation was correct.
+
+<TestnetOnly>
+
+This site runs on a test network. Test USDG and test ETH have no value.
+
+</TestnetOnly>
+
+## Who may use it
+
+You must be at least 18 and legally able to accept these terms. You may not use the service if sanctions or other laws that apply to you or to us prohibit it.
+
+## Your wallet
+
+- You control your wallet and keys. We never hold them and cannot recover them.
+- Anything signed with your wallet counts as approved by you, including by an agent or script you gave a key to.
+- Check the network, the amount and the address before you sign. Use a separate wallet with a small balance for agents.
+
+## Payments
+
+- You sign a maximum amount for each job. The charge is the GPU time used plus a flat fee, and never more than that maximum. The quote shows both before you sign.
+- Model load time counts as GPU time. A job that stops at your time or spending limit is still charged for the time it used.
+- Jobs that fail because of our infrastructure, or are rejected before payment, are not charged.
+- Blockchain payments cannot be reversed. If you think you were charged wrongly, contact us with the job ID. If we agree, we will send the refund to the wallet that paid.
+- You pay any network fees for your own transactions, such as the one-time USDG approval, and any taxes that apply to you.
+
+Prices can change. A change never affects a job you have already signed for. See [Billing](/docs/billing) for the details.
+
+## Acceptable use
+
+You must follow the [acceptable use rules](/acceptable-use). We may refuse or stop jobs, or block access, if you break them, if the law requires it, or to protect the service.
+
+## Your content
+
+- You keep your rights to your inputs. You allow us and our providers to process them only to run your jobs and operate the service.
+- You must have the right to use everything you submit.
+- As between you and us, the outputs are yours. The [model licenses](/acceptable-use) still apply.
+- AI outputs can be wrong, offensive or similar to other people's content. Check them before you rely on them, and do not use them as the only basis for medical, legal, financial or safety decisions.
+
+## Your data
+
+- **Job files:** your inputs and outputs are stored on Cloudflare R2 and processed by Runpod. They are deleted after 7 days. Backup copies can remain for up to 16 days after that.
+- **Job records:** we keep your wallet address, settings, file hashes, times, costs and transaction links to run the service and answer questions about payments.
+- **IP addresses:** the API uses them for a short time to limit request rates.
+- **On-chain data:** payments and receipts are public and permanent. Nobody can delete them, including us.
+- **This website:** it uses no analytics or advertising trackers. Your wallet provider, network provider and hosting providers may collect data under their own policies.
+
+Do not submit personal, confidential or regulated data unless you are allowed to share it with these providers.
+
+## Risks you accept
+
+- The smart contracts have **not been audited**. Bugs could cause losses.
+- Blockchains, wallets, USDG and other third-party services can fail, change or become unavailable. We do not control them.
+- The value and availability of digital assets can change.
+- The service can be interrupted, changed or ended at any time.
+
+Nothing in the service is financial, legal or tax advice, or an offer to buy or sell any asset.
+
+## No warranty
+
+The service is provided "as is" and "as available". As far as the law allows, we give no warranties of any kind, including that it is accurate, secure, uninterrupted or fit for your purpose.
+
+## Limit of liability
+
+As far as the law allows, ExecPod and its contributors are not liable for indirect or consequential losses, or for lost profits, data or digital assets. Our total liability for all claims is limited to the amount you paid ExecPod in the 3 months before the claim.
+
+Nothing in these terms limits rights or liability that the law does not allow us to limit.
+
+## Open-source code
+
+Code that we publish under an open-source license is covered by that license.
+
+## Changes and ending
+
+We may update these terms. The date at the top shows the latest version, and using the service after a change means you accept it. You can stop using the service at any time. The sections on payments, content, risks, warranty and liability continue to apply afterwards.
+
+If part of these terms cannot be enforced, the rest still applies.
+
+## Contact
+
+For support, legal questions or private security reports, reach us on <Contact />. Never share your private key or recovery phrase with anyone, including us.
+
+</div>

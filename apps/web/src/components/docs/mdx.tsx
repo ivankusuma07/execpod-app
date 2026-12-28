@@ -90,3 +90,24 @@ export const docsComponents: MDXComponents = {
   ),
   hr: () => <hr className="my-10 border-line" />,
 };
+
+/** The public contact from this build's settings, for legal and security messages. */
+export function Contact() {
+  const links = [
+    ...(env.telegramUrl ? [{ href: env.telegramUrl, label: "Telegram" }] : []),
+    ...(env.xUrl ? [{ href: env.xUrl, label: "X" }] : []),
+  ];
+  if (!links.length) return <>[CONTACT] (not set yet)</>;
+  return (
+    <>
+      {links.map((l, i) => (
+        <span key={l.label}>
+          {i > 0 ? " or " : ""}
+          <a href={l.href} target="_blank" rel="noopener noreferrer" className="text-green-ink underline">
+            {l.label}
+          </a>
+        </span>
+      ))}
+    </>
+  );
+}

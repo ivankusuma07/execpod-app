@@ -52,8 +52,7 @@ export function buildOpenApiDocument(serverUrl?: string): OpenApiDocument {
       title: "ExecPod API",
       version: "1.0.0",
       description:
-        "Serverless GPU jobs paid per second in USDG, plus a flat fee per charged job, via x402 `upto`. Free endpoints need no wallet. " +
-        "Smart contracts are unaudited.",
+        "Serverless GPU jobs paid per second in USDG, plus a flat fee per charged job, via x402 `upto`. Free endpoints need no wallet.",
     },
     ...(serverUrl ? { servers: [{ url: serverUrl }] } : {}),
     tags: [
@@ -148,12 +147,9 @@ export function buildOpenApiDocument(serverUrl?: string): OpenApiDocument {
                 .string()
                 .optional()
                 .meta({ description: "Bearer <access_token> from the 202." }),
-              "x-execpod-signature": z
-                .string()
-                .optional()
-                .meta({
-                  description: 'Requester signature of "ExecPod output access <job_id> <timestamp>".',
-                }),
+              "x-execpod-signature": z.string().optional().meta({
+                description: 'Requester signature of "ExecPod output access <job_id> <timestamp>".',
+              }),
               "x-execpod-timestamp": z
                 .string()
                 .optional()

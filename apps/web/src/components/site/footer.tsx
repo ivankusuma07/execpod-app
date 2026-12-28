@@ -9,6 +9,7 @@ export function Footer() {
     { href: "/docs", label: "Docs" },
     ...(env.telegramUrl ? [{ href: env.telegramUrl, label: "Telegram", external: true }] : []),
     { href: blockscout, label: "Blockscout", external: true },
+    { href: "/terms", label: "Terms" },
     { href: "/acceptable-use", label: "Acceptable use" },
   ];
   return (
@@ -16,7 +17,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-7 text-[13px] text-muted">
         <div className="flex items-center gap-2.5">
           <Image src="/logo-mark.svg" alt="" width={20} height={20} unoptimized />
-          <span className="mono">ExecPod ($EPOD) · Robinhood Chain · Unaudited smart contracts</span>
+          <span className="mono">ExecPod ($EPOD) · Robinhood Chain</span>
         </div>
         <div className="flex flex-wrap gap-5">
           {links.map((l) =>
