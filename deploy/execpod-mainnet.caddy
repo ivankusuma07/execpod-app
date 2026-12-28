@@ -1,0 +1,20 @@
+# ExecPod mainnet site for the shared edge Caddy. Install as /opt/edge/sites/execpod-mainnet.caddy, then reload Caddy.
+# Upstreams are the EDGE_ALIAS=execpod-mainnet aliases on the "edge" network (see docker-compose.edge.yml).
+api.execpod.run {
+	encode zstd gzip
+	reverse_proxy execpod-mainnet-api:8787 {
+		header_up X-Forwarded-For {remote_host}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+}
+
+# Only used if job files move from R2 back to the s3 service; the gateway validates each pre-signed URL.
+files.execpod.run {
+	reverse_proxy execpod-mainnet-files:9000 {
+		header_up Host {host}
+	}
+}

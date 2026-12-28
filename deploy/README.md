@@ -50,7 +50,8 @@ $C up -d api facilitator          # once .env has the wallet, key and contract v
 - `execpod.caddy` goes in `/opt/edge/sites/`. Validate, then reload:
   `docker exec edge-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then the same with `reload`.
 - Addresses: `https://testnet-api.execpod.run` (the older `https://execpod-api.185-147-159-149.sslip.io` still works) and
-  `https://execpod-files.185-147-159-149.sslip.io`. `api.execpod.run` and `files.execpod.run` are reserved for mainnet.
+  `https://execpod-files.185-147-159-149.sslip.io`. Mainnet uses `https://api.execpod.run` and `https://files.execpod.run`
+  (`execpod-mainnet.caddy`).
 
 ## Mainnet stack
 
@@ -58,14 +59,20 @@ Mainnet runs on the same VPS as a second Compose project in `/opt/execpod-mainne
 volumes, network, wallets and keys. `COMPOSE_PROJECT_NAME=execpod-mainnet` and `EDGE_ALIAS=execpod-mainnet` in that
 `.env` keep it apart from testnet; the scripts in `ops/` act on the folder they are installed in.
 
-Until launch it runs with `docker-compose.yml` alone, so it is not on the `edge` network, and `JOBS_ENABLED=false`:
+It has been public at `https://api.execpod.run` with jobs on since 2026-12-28. To update it:
 
 ```bash
 cd /opt/execpod-mainnet
-docker compose -f docker-compose.yml --env-file .env up -d --wait postgres redis s3 api facilitator   # never "caddy"
+docker compose -f docker-compose.yml -f docker-compose.edge.yml --env-file .env up -d --wait
 ```
 
-To launch, in this order:
+To stop new paid jobs, set `JOBS_ENABLED=false` in `.env` and restart only the API; running jobs still finish and settle:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.edge.yml --env-file .env up -d --wait api
+```
+
+The launch steps, in order (1 to 5 are done; in 6, the paid jobs are still to run):
 
 1. Fund the facilitator, relayer and deployer, then deploy the registry (`contracts/README.md`) with
    `REGISTRY_OWNER` = the revenue/owner wallet and `RELAYER_ADDRESS` = the mainnet relayer.
@@ -74,9 +81,9 @@ To launch, in this order:
 3. Set `RUNPOD_API_KEY` and the endpoint IDs, and R2. Mainnet currently shares testnet's Runpod key, R2 keys and
    `execpod-artifacts` bucket (object names hold random IDs); its backups go to `execpod-backups/mainnet`, set by
    `R2_BACKUP_BUCKET` in `ops/r2.env`. Replacing a key therefore means replacing it in both stacks.
-4. Set `PUBLIC_BASE_URL`, `WEB_ORIGIN`, `API_DOMAIN` and `FILES_DOMAIN`, add a site to `/opt/edge/sites/` for the
-   `execpod-mainnet-api` alias, and start with `docker-compose.edge.yml` too.
-5. Add the `backup.sh` and `health.sh` lines for this folder to cron, and the Telegram values to `ops/health.env`.
+4. Set `PUBLIC_BASE_URL`, `WEB_ORIGIN`, `API_DOMAIN` and `FILES_DOMAIN`, install `execpod-mainnet.caddy` in `/opt/edge/sites/`, and start with `docker-compose.edge.yml` too.
+5. Create `/var/log/execpod-mainnet`, install `ops/execpod-mainnet.cron` and `ops/execpod-mainnet.logrotate`, and put the
+   Telegram values in `ops/health.env`.
 6. Set `JOBS_ENABLED=true`, run one paid job per template, and verify each receipt before announcing it.
 
 `apps/api/test/fork.mainnet.e2e.test.ts` rehearses a paid job in real USDG on a local fork of mainnet.

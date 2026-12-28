@@ -11,7 +11,7 @@ No accounts, API keys, prepaid balance or servers to manage. The wallet is the l
 | **App** | [www.execpod.run](https://www.execpod.run) ([playground](https://www.execpod.run/playground), [explorer](https://www.execpod.run/explorer), [docs](https://www.execpod.run/docs)) |
 | **API** | `https://testnet-api.execpod.run` ([OpenAPI schema](https://testnet-api.execpod.run/v1/openapi.json)) |
 | **Packages** | [`@execpod/sdk`](https://www.npmjs.com/package/@execpod/sdk) and [`execpod-mcp`](https://www.npmjs.com/package/execpod-mcp) on npm |
-| **Network** | Robinhood Chain Testnet (chain ID `46630`). On mainnet (`4663`) the receipt registry is deployed, but jobs are not open yet. |
+| **Network** | Robinhood Chain Testnet (chain ID `46630`). On mainnet (`4663`) the receipt registry and the API (`https://api.execpod.run`) are live, but the website still uses testnet and no real paid job has been run yet. |
 | **Payment** | USDG through [x402](https://www.x402.org) `upto` and Permit2 |
 | **Compute** | Runpod Serverless, 24 GB GPUs (L4, RTX A5000 or RTX 3090) |
 
@@ -353,7 +353,9 @@ Mainnet uses its own database, wallets and server secrets, separate from testnet
 - [x] Own domain: `www.execpod.run`
 - [x] Receipt registry deployed and verified on mainnet
 - [x] SDK and MCP server 0.1.1 on npm, with the mainnet registry address
-- [ ] Mainnet API open for paid jobs
+- [x] Mainnet API live at `https://api.execpod.run`
+- [ ] One paid mainnet job per template, each receipt verified
+- [ ] Website switched to mainnet
 - [ ] Contract audit
 
 The original specification is in [`execpod-dev-brief-v2.md`](execpod-dev-brief-v2.md). Where it differs from the code, the code is right.
