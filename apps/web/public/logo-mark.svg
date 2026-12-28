@@ -1,20 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="76 78 360 360" fill="none">
   <defs>
-    <mask id="ring-mask">
-      <rect width="512" height="512" fill="black"/>
-      <path d="M 164 112 L 296 112 Q 312 112 324 124 L 384 184 Q 396 196 396 212 L 396 356 Q 396 400 352 400 L 216 400 Q 200 400 188 388 L 128 328 Q 116 316 116 300 L 116 156 Q 116 112 160 112 Z" fill="white"/>
-      <rect x="184" y="180" width="144" height="152" rx="40" fill="black"/>
-      <!-- Cut 1: left 45-deg diagonal -->
-      <line x1="96" y1="168" x2="212" y2="284" stroke="black" stroke-width="14"/>
-      <!-- Cut 2: right 45-deg diagonal -->
-      <line x1="300" y1="228" x2="416" y2="344" stroke="black" stroke-width="14"/>
-      <!-- Cut 3: exact C1 tangent to inner bottom-right arc (r=40 at 288,292 -> tangent line x+y=636.56; gap shifted left so green edge is perfectly flush) -->
-      <line x1="311.34" y1="315.33" x2="206" y2="420.67" stroke="black" stroke-width="14"/>
-    </mask>
+    <linearGradient id="st1" x1="116" y1="112" x2="396" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#ECEFE9"/>
+      <stop offset="100%" stop-color="#D7DDD5"/>
+    </linearGradient>
+    <linearGradient id="gr1" x1="260" y1="266" x2="396" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7FD07E"/>
+      <stop offset="100%" stop-color="#58B159"/>
+    </linearGradient>
+    <filter id="s2" x="-20%" y="-16%" width="140%" height="144%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#141C14" flood-opacity="0.20"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#141C14" flood-opacity="0.14"/>
+    </filter>
   </defs>
-
-  <g mask="url(#ring-mask)">
-    <rect x="100" y="100" width="312" height="312" fill="#0B0F0C"/>
-    <polygon points="318,246 420,348 420,420 206.66,420 318,308.66" fill="#22C55E"/>
+  <g filter="url(#s2)">
+    <path d="M 116 178.10 L 116 156 Q 116 112 160 112 L 296 112 Q 312 112 324 124 L 384 184 Q 396 196 396 212 L 396 314.10 L 328 246.10 L 328 220 A 40 40 0 0 0 288 180 L 224 180 A 40 40 0 0 0 184 220 L 184 246.10 Z" fill="url(#st1)"/>
+    <path d="M 116 197.90 L 184 265.90 L 184 292 A 40 40 0 0 0 224 332 L 284.77 332 L 216.77 400 L 216 400 Q 200 400 188 388 L 128 328 Q 116 316 116 300 Z" fill="url(#st1)"/>
+    <path d="M 328 265.90 L 396 333.90 L 396 356 Q 396 400 352 400 L 236.57 400 L 316.28 320.28 A 40 40 0 0 0 328 292 Z" fill="url(#gr1)"/>
   </g>
 </svg>
