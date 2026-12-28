@@ -48,6 +48,7 @@ async function startPaidJob(
   page: Page,
   receipt: () => "pending" | "recorded",
   overrides: () => Record<string, unknown> = () => ({}),
+  opts: { code?: string; submitError?: object; run?: boolean } = {},
 ) {
   await page.addInitScript(SIGNING_WALLET);
   await apiEmpty(page);
@@ -82,6 +83,8 @@ async function startPaidJob(
       };
       return route.fulfill({ status: 402, json: pr, headers: cors });
     }
+    if (opts.submitError)
+      return route.fulfill({ status: 402, json: { error: opts.submitError }, headers: cors });
     return route.fulfill({
       status: 202,
       headers: cors,
@@ -104,7 +107,12 @@ async function startPaidJob(
       const one = (c: { id: number; method: string }) => ({
         jsonrpc: "2.0",
         id: c.id,
-        result: c.method === "eth_chainId" ? "0xb626" : `0x${(10n ** 12n).toString(16).padStart(64, "0")}`,
+        result:
+          c.method === "eth_chainId"
+            ? "0xb626"
+            : c.method === "eth_getCode"
+              ? (opts.code ?? "0x")
+              : `0x${(10n ** 12n).toString(16).padStart(64, "0")}`,
       });
       const calls = JSON.parse(body);
       return route.fulfill({ json: Array.isArray(calls) ? calls.map(one) : one(calls), headers: cors });
@@ -119,6 +127,7 @@ async function startPaidJob(
     .getByRole("button", { name: /MetaMask|Browser Wallet|Injected/i })
     .first()
     .click();
+  if (opts.run === false) return panel;
   await expect(panel).toHaveAttribute("data-phase", "ready");
   await panel.getByRole("button", { name: "Run paid job" }).click();
   return panel;
@@ -238,4 +247,34 @@ test("a job cancelled for lack of a GPU says so in plain words and was not charg
   await expect(result).toContainText("Job failed · not charged");
   await expect(result).toContainText("usually because no GPU was free");
   await expect(result).not.toContainText("WORKER_DEADLINE_EXCEEDED");
+});
+
+test("a smart account Permit2 cannot check is turned away before it signs", async ({ page }) => {
+  const panel = await startPaidJob(
+    page,
+    () => "pending",
+    () => ({}),
+    { code: "0xef010069007702764179f14f51cdce752f4f775d74e139", run: false },
+  );
+  await expect(panel).toHaveAttribute("data-phase", "unsupported_wallet");
+  await expect(page.getByTestId("run-notice")).toContainText("Connect a regular wallet address");
+  await expect(panel.getByRole("button", { name: "Use another wallet address" })).toBeDisabled();
+});
+
+test("a rejected signature is explained in plain words", async ({ page }) => {
+  const panel = await startPaidJob(
+    page,
+    () => "pending",
+    () => ({}),
+    {
+      code: "0xef0100" + "22".repeat(20), // another delegate: allowed to try
+      submitError: {
+        code: "PAYMENT_INVALID",
+        message: "Payment verification failed (invalid_permit2_signature).",
+      },
+    },
+  );
+  await expect(panel).toHaveAttribute("data-phase", "error");
+  await expect(page.getByTestId("run-notice")).toContainText("nothing was charged");
+  await expect(page.getByTestId("run-notice")).toContainText("Try a regular wallet address");
 });
