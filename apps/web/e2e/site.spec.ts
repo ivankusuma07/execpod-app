@@ -57,6 +57,15 @@ test("landing cards are hidden below the fold and revealed on scroll", async ({ 
   await expect(last).toHaveCSS("opacity", "1");
 });
 
+test("the token is not mentioned until its address is set", async ({ page }) => {
+  await apiEmpty(page);
+  await page.goto("/");
+  await expect(page.locator("#faq")).toBeVisible();
+  await expect(page.locator("#token")).toHaveCount(0);
+  await expect(page.locator("footer")).toContainText("ExecPod · Robinhood Chain");
+  await expect(page.locator("body")).not.toContainText("EPOD");
+});
+
 test("reduced motion: the landing page hides nothing", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await apiEmpty(page);
