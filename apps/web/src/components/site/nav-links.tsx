@@ -2,24 +2,23 @@
 
 import Link from "next/link";
 import { prefetchFor } from "@/lib/prefetch";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 export const NAV = [
   { href: "/playground", label: "Playground" },
   { href: "/explorer", label: "Receipt Explorer" },
-  { href: "/#templates", label: "Templates" },
   { href: "/docs", label: "Docs" },
 ] as const;
 
 function isActive(path: string, href: string) {
-  if (href.startsWith("/#")) return false;
   if (href === "/explorer") return path === "/explorer" || path.startsWith("/receipts");
   return path === href || path.startsWith(href + "/");
 }
 
 export function NavLinks() {
   const path = usePathname() ?? "/";
+  const router = useRouter();
   return (
     <div className="hidden flex-1 flex-wrap justify-center gap-7 text-sm min-[761px]:flex">
       {NAV.map((n) => {
@@ -29,10 +28,13 @@ export function NavLinks() {
             key={n.href}
             href={n.href}
             prefetch={prefetchFor(n.href)}
+            // Heavy routes are not prefetched from the viewport; start on hover so the click feels instant.
+            onMouseEnter={() => router.prefetch(n.href)}
             aria-current={on ? "page" : undefined}
-            className={`pb-1 ${on ? "font-medium text-ink shadow-[inset_0_-2px_0_#22C55E]" : "text-muted"}`}
+            className={`relative pb-1 ${on ? "font-medium text-ink" : "text-muted"}`}
           >
             {n.label}
+            {on ? <span aria-hidden="true" className="nav-underline" /> : null}
           </Link>
         );
       })}
