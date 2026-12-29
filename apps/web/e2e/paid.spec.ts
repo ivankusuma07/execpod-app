@@ -221,6 +221,53 @@ test("waiting for a GPU says it is free, how long it has been and when the job i
   await expect(panel).not.toContainText("waited");
 });
 
+test("the cost ticks up while the job runs, then the real charge and the receipt land", async ({ page }) => {
+  await page.clock.install();
+  let stage: Record<string, unknown> = { ...unfinished, status: "queued" };
+  let receipt: "pending" | "recorded" = "pending";
+  const panel = await startPaidJob(
+    page,
+    () => receipt,
+    () => stage,
+  );
+  const meter = panel.getByTestId("cost-meter");
+  const amount = async () => Number(/([\d.]+)\s*USDG/.exec((await meter.textContent()) ?? "")?.[1]);
+  const step = (name: string) => panel.getByRole("listitem").filter({ hasText: name });
+  await expect(meter).toContainText("0.000000");
+  await expect(meter).toContainText("waiting is free");
+
+  stage = { ...unfinished, status: "running" };
+  await page.clock.runFor(3_000);
+  await expect(meter).toContainText("Cost so far (estimate)");
+  await expect(meter).toContainText("includes 0.015 flat fee");
+  const first = await amount();
+  expect(first).toBeGreaterThanOrEqual(0.015);
+  await page.clock.runFor(10_000);
+  // Ten more seconds at 0.00023 USDG each.
+  expect((await amount()) - first).toBeCloseTo(0.0023, 3);
+
+  // Editing the form does not change the cap of the run in progress.
+  await main(page).getByLabel("max_usdg").fill("0.9");
+  await expect(meter).toContainText("cap 0.50");
+
+  stage = { ...unfinished, status: "completed", duration_ms: 20_163 };
+  await page.clock.runFor(3_000);
+  await expect(step("Pay in USDG")).toHaveAttribute("aria-current", "step");
+  await expect(meter).toContainText("0.019638"); // the worker's time, no longer moving
+
+  stage = {};
+  await page.clock.runFor(3_000);
+  await expect(step("Receipt on-chain")).toHaveAttribute("aria-current", "step");
+  await expect(step("Pay in USDG").getByRole("link")).toHaveAttribute("href", /\/tx\/0x2222/);
+  await expect(meter).toContainText("Charged");
+  await expect(meter.getByTestId("receipt-stamp")).toHaveCount(0);
+
+  receipt = "recorded";
+  await page.clock.runFor(3_000);
+  await expect(meter.getByTestId("receipt-stamp")).toBeVisible();
+  await expect(step("Receipt on-chain").getByRole("link")).toHaveAttribute("href", /\/tx\/0x3333/);
+});
+
 test("an API without a cancel time still gets a clear waiting message", async ({ page }) => {
   await startPaidJob(
     page,
@@ -251,6 +298,10 @@ test("a job cancelled for lack of a GPU says so in plain words and was not charg
   await expect(result).toContainText("Job failed · not charged");
   await expect(result).toContainText("usually because no GPU was free");
   await expect(result).not.toContainText("WORKER_DEADLINE_EXCEEDED");
+  const panel = main(page).getByTestId("run-panel");
+  await expect(panel.getByRole("list", { name: "Paid flow" })).toContainText("Nothing charged");
+  await expect(panel.getByTestId("cost-meter")).toContainText("Not charged");
+  await expect(panel.getByTestId("receipt-stamp")).toHaveCount(0);
 });
 
 test("a smart account Permit2 cannot check is turned away before it signs", async ({ page }) => {

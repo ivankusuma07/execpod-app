@@ -573,7 +573,12 @@ export function Playground() {
             onSwitch={() => switchChain({ chainId: env.chainId })}
             onApprove={paid.approve}
             onFaucet={paid.faucet}
-            onRun={() => paid.run({ ...req, input })}
+            onRun={() =>
+              paid.run(
+                { ...req, input },
+                { perSec: BigInt(info.price_per_sec_base_units), fee: parseUsdg(jobFee) },
+              )
+            }
             onReset={paid.reset}
           />
         </Suspense>
