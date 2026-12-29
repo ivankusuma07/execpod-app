@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { apiDown, apiEmpty, expect, test } from "./fixtures";
+import { apiDown, apiEmpty, expect, main, test } from "./fixtures";
 
 const ROUTES = [
   "/",
@@ -30,9 +30,9 @@ async function settleReveals(page: Page) {
 test("landing shows — for every metric while the API is down", async ({ page }) => {
   await apiDown(page);
   await page.goto("/");
-  const telemetry = page.getByTestId("telemetry");
+  const telemetry = main(page).getByTestId("telemetry");
   await expect(telemetry).toBeVisible();
-  await expect(page.getByText("API unreachable")).toBeVisible();
+  await expect(main(page).getByText("API unreachable")).toBeVisible();
   // ACTIVE TEMPLATES is the fixed template count from templates.json, not telemetry.
   const values = await telemetry
     .locator('dd[data-metric]:not([data-metric="ACTIVE TEMPLATES"])')
@@ -44,7 +44,7 @@ test("landing shows — for every metric while the API is down", async ({ page }
 test("landing shows zeros, not invented numbers, when there are no receipts", async ({ page }) => {
   await apiEmpty(page);
   await page.goto("/");
-  await expect(page.getByText("No receipts yet")).toBeVisible();
+  await expect(main(page).getByText("No receipts yet")).toBeVisible();
 });
 
 test("landing cards are hidden below the fold and revealed on scroll", async ({ page }) => {
@@ -78,7 +78,7 @@ test("reduced motion: the landing page hides nothing", async ({ page }) => {
 test("explorer empty state", async ({ page }) => {
   await apiEmpty(page);
   await page.goto("/explorer");
-  await expect(page.getByTestId("explorer-empty")).toBeVisible();
+  await expect(main(page).getByTestId("explorer-empty")).toBeVisible();
 });
 
 test("explorer rejects a malformed search without calling the API for it", async ({ page }) => {

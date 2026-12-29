@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, defineChain, http, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { expect, test } from "./fixtures";
+import { expect, main, test } from "./fixtures";
 
 /**
  * Opt-in: the full paid flow through the Playground against the local stack
@@ -83,16 +83,16 @@ test("paid job: sign the cap, run, settle, verify the receipt", async ({ page })
 
   await page.goto("/playground");
   await page.getByRole("radio", { name: /^embedding/ }).click();
-  await expect(page.getByTestId("quote-est")).toHaveText(/≈ 0\.\d+/);
+  await expect(main(page).getByTestId("quote-est")).toHaveText(/≈ 0\.\d+/);
 
-  await page.getByTestId("run-panel").getByRole("button", { name: "Connect wallet" }).click();
+  await main(page).getByTestId("run-panel").getByRole("button", { name: "Connect wallet" }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: /MetaMask|Browser Wallet|Injected/i })
     .first()
     .click();
 
-  const panel = page.getByTestId("run-panel");
+  const panel = main(page).getByTestId("run-panel");
   await expect(panel).not.toHaveAttribute("data-phase", "disconnected");
   if ((await panel.getAttribute("data-phase")) === "needs_allowance") {
     await panel.getByRole("button", { name: "Approve USDG for Permit2" }).click();
@@ -100,7 +100,7 @@ test("paid job: sign the cap, run, settle, verify the receipt", async ({ page })
   await expect(panel).toHaveAttribute("data-phase", "ready", { timeout: 30_000 });
 
   await panel.getByRole("button", { name: "Run paid job" }).click();
-  const result = page.getByTestId("run-result");
+  const result = main(page).getByTestId("run-result");
   await expect(result).toBeVisible({ timeout: 120_000 });
   expect(signed).toContain("typed:PermitWitnessTransferFrom");
 
@@ -109,9 +109,9 @@ test("paid job: sign the cap, run, settle, verify the receipt", async ({ page })
   expect(charged).toBeLessThanOrEqual(0.5);
 
   await result.getByRole("link", { name: /View receipt/ }).click();
-  await expect(page.getByTestId("verify-banner")).toContainText("Verified", { timeout: 30_000 });
+  await expect(main(page).getByTestId("verify-banner")).toContainText("Verified", { timeout: 30_000 });
 
   // The Playground session's access token lets the browser recompute the output hash.
   await page.getByRole("button", { name: "Recompute hash" }).click();
-  await expect(page.getByTestId("verify-banner")).toContainText("3 of 3", { timeout: 30_000 });
+  await expect(main(page).getByTestId("verify-banner")).toContainText("3 of 3", { timeout: 30_000 });
 });
