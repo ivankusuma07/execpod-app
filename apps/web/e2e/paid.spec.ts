@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ADDRESSES } from "@execpod/shared";
-import { apiEmpty, expect, SIGNING_WALLET, test } from "./fixtures";
+import { apiEmpty, expect, main, SIGNING_WALLET, test } from "./fixtures";
 
 const JOB = `0x${"ab".repeat(32)}`;
 /** Served from the API origin: the page's CSP blocks connections to unknown hosts. */
@@ -120,7 +120,7 @@ async function startPaidJob(
   );
 
   await page.goto("/playground");
-  const panel = page.getByTestId("run-panel");
+  const panel = main(page).getByTestId("run-panel");
   await panel.getByRole("button", { name: "Connect wallet" }).click();
   await page
     .getByRole("dialog")
@@ -142,10 +142,10 @@ test("a settled job is shown at once, while its output file is still downloading
     await route.fulfill({ body: '{"id":"1","completion":"hello"}\n', headers: cors });
   });
   const panel = await startPaidJob(page, () => receipt);
-  await expect(page.getByTestId("run-notice")).toContainText("Payment settled. Recording the receipt");
+  await expect(main(page).getByTestId("run-notice")).toContainText("Payment settled. Recording the receipt");
 
   receipt = "recorded";
-  const result = page.getByTestId("run-result");
+  const result = main(page).getByTestId("run-result");
   await expect(result).toContainText("Job completed and settled");
   await expect(panel).toHaveAttribute("data-phase", "success");
   await expect(result.getByTestId("charged")).toHaveText("0.019638");
@@ -162,7 +162,7 @@ test("a settled job is shown at once, while its output file is still downloading
 test("a failed output download does not hide that the job is paid and done", async ({ page }) => {
   await page.route(`**${FILE_PATH}`, (route) => route.abort("connectionreset"));
   await startPaidJob(page, () => "recorded");
-  const result = page.getByTestId("run-result");
+  const result = main(page).getByTestId("run-result");
   await expect(result).toContainText("Job completed and settled");
   await expect(result.getByTestId("output-status")).toContainText("could not be downloaded");
   await expect(result.getByRole("link", { name: /View receipt/ })).toBeVisible();
@@ -196,7 +196,7 @@ test("waiting for a GPU says it is free, how long it has been and when the job i
     () => "pending",
     () => ({ ...unfinished, status, cancels_at: cancelsAt.toISOString() }),
   );
-  const notice = page.getByTestId("run-notice");
+  const notice = main(page).getByTestId("run-notice");
   const time = await page.evaluate(
     (t) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
     cancelsAt.toISOString(),
@@ -223,7 +223,7 @@ test("an API without a cancel time still gets a clear waiting message", async ({
     () => "pending",
     () => ({ ...unfinished, status: "queued" }),
   );
-  const notice = page.getByTestId("run-notice");
+  const notice = main(page).getByTestId("run-notice");
   await expect(notice).toContainText("Waiting is free.");
   await expect(notice).not.toContainText("cancelled");
 });
@@ -243,7 +243,7 @@ test("a job cancelled for lack of a GPU says so in plain words and was not charg
       cancels_at: null,
     }),
   );
-  const result = page.getByTestId("run-result");
+  const result = main(page).getByTestId("run-result");
   await expect(result).toContainText("Job failed · not charged");
   await expect(result).toContainText("usually because no GPU was free");
   await expect(result).not.toContainText("WORKER_DEADLINE_EXCEEDED");
@@ -257,7 +257,7 @@ test("a smart account Permit2 cannot check is turned away before it signs", asyn
     { code: "0xef010069007702764179f14f51cdce752f4f775d74e139", run: false },
   );
   await expect(panel).toHaveAttribute("data-phase", "unsupported_wallet");
-  await expect(page.getByTestId("run-notice")).toContainText("Connect a regular wallet address");
+  await expect(main(page).getByTestId("run-notice")).toContainText("Connect a regular wallet address");
   await expect(panel.getByRole("button", { name: "Use another wallet address" })).toBeDisabled();
 });
 
@@ -275,6 +275,6 @@ test("a rejected signature is explained in plain words", async ({ page }) => {
     },
   );
   await expect(panel).toHaveAttribute("data-phase", "error");
-  await expect(page.getByTestId("run-notice")).toContainText("nothing was charged");
-  await expect(page.getByTestId("run-notice")).toContainText("Try a regular wallet address");
+  await expect(main(page).getByTestId("run-notice")).toContainText("nothing was charged");
+  await expect(main(page).getByTestId("run-notice")).toContainText("Try a regular wallet address");
 });

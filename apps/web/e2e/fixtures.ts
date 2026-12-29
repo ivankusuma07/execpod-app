@@ -129,3 +129,9 @@ export const SIGNING_WALLET = WRONG_NETWORK_WALLET.replace(
 
 export const test = base;
 export { expect } from "@playwright/test";
+
+/**
+ * The page content. Scope panel locators to it: while a page streams in, React keeps a hidden copy of each
+ * late panel outside <main> for a moment, and an unscoped locator would match both.
+ */
+export const main = (page: Page) => page.locator("#main");
