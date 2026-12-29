@@ -18,6 +18,7 @@ import { CopyIconButton } from "../ui/copy-button";
 import { Frame, PanelHeader } from "../ui/frame";
 import { CheckIcon, CrossIcon, ExternalIcon, XLogo } from "../ui/icons";
 import { Pill } from "../ui/pill";
+import { ShareCard } from "./share-card";
 import { gpuLabel } from "@execpod/shared/gpus";
 
 const FIELD_LABELS: Record<string, string> = {
@@ -250,9 +251,9 @@ export function ReceiptVerifier({ jobId }: { jobId: string }) {
             </div>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            {/* Only a receipt that passed its checks is worth sharing. */}
+            {/* Wide screens have the button in the share panel, next to the checks. */}
             {r && banner.tone === "green" ? (
-              <LinkButton href={shareOnXUrl(r)} className="!text-sm">
+              <LinkButton href={shareOnXUrl(r)} className="!text-sm lg:!hidden">
                 <XLogo size={14} /> Share on X
               </LinkButton>
             ) : null}
@@ -426,6 +427,10 @@ export function ReceiptVerifier({ jobId }: { jobId: string }) {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-6" aria-label="Summary">
+          {/* Only a receipt that passed its checks is worth sharing. */}
+          {banner.tone === "default" || (r && banner.tone === "green") ? (
+            <ShareCard receipt={banner.tone === "green" ? (r ?? null) : null} />
+          ) : null}
           <Frame className="p-6">
             <div className="lbl mb-2.5">Charged</div>
             <div className="mb-3.5 flex items-baseline gap-2">

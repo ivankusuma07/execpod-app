@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ReceiptVerifier } from "@/components/receipt/verifier";
 import { Frame } from "@/components/ui/frame";
 import { getReceipt } from "@/lib/api";
-import { shareText, X_CREDIT } from "@/lib/receipt-share";
+import { CARD_ALT, CARD_SIZE, cardPath, shareText, X_CREDIT } from "@/lib/receipt-share";
 
 const JOB_ID = /^0x[0-9a-fA-F]{64}$/;
 
@@ -13,10 +13,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { jobId } = await params;
   const title = `Receipt ${jobId.slice(0, 10)}…`;
   const r = JOB_ID.test(jobId) ? await getReceipt(jobId.toLowerCase(), 3_000).catch(() => null) : null;
-  // The link preview; its picture is opengraph-image.tsx in this folder.
+  // The link preview; its picture is card.png/route.tsx in this folder.
   const card = {
     title: r ? `${r.template_id} job receipt · ExecPod` : "Job receipt · ExecPod",
     description: r ? shareText(r) : "A GPU job paid per second in USDG, with a receipt on-chain.",
+    ...(JOB_ID.test(jobId)
+      ? { images: [{ url: cardPath(jobId), alt: CARD_ALT, type: "image/png", ...CARD_SIZE }] }
+      : {}),
   };
   return {
     title,

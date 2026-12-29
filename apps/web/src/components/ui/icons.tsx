@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Download,
   type LucideIcon,
   Menu,
   Plus,
@@ -25,6 +26,7 @@ const icon = (Lucide: LucideIcon, defaultSize: number, strokeWidth = 2) =>
 
 export const ExternalIcon = icon(ArrowUpRight, 14);
 export const CopyIcon = icon(Copy, 14);
+export const DownloadIcon = icon(Download, 14);
 export const CheckIcon = icon(Check, 14, 2.5);
 export const CrossIcon = icon(X, 14, 2.5);
 export const ChevronIcon = icon(ChevronDown, 16);

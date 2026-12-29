@@ -4,12 +4,8 @@ import { join } from "node:path";
 import { getReceipt, type Receipt } from "@/lib/api";
 import { env } from "@/lib/env";
 import { shortHex } from "@/lib/format";
-import { gpuSeconds } from "@/lib/receipt-share";
+import { CARD_SIZE, gpuSeconds } from "@/lib/receipt-share";
 import { readClient } from "@/lib/sdk";
-
-export const alt = "ExecPod job receipt: template, GPU seconds, USDG paid and the on-chain record";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
 
 const C = {
   page: "#f3f5f1",
@@ -76,7 +72,8 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default async function Image({ params }: { params: Promise<{ jobId: string }> }) {
+/** The receipt as a picture: the link preview, and the card shown on the receipt page. */
+export async function GET(_: Request, { params }: { params: Promise<{ jobId: string }> }) {
   const jobId = (await params).jobId.toLowerCase();
   if (!/^0x[0-9a-f]{64}$/.test(jobId)) return new Response("Not found", { status: 404 });
 
@@ -173,7 +170,7 @@ export default async function Image({ params }: { params: Promise<{ jobId: strin
       </div>
     </div>,
     {
-      ...size,
+      ...CARD_SIZE,
       fonts: [
         { name: "Sans", data: sans, weight: 600 },
         { name: "Serif", data: serif, weight: 400 },
