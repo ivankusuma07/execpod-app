@@ -45,13 +45,13 @@ function show(name: string, v: unknown, job?: JobResponse): ReactNode {
   if (name === "template_id" && job)
     return (
       <span title={String(v)}>
-        {job.template_version} · {shortHex(String(v))}
+        {job.template_version} · <span className="whitespace-nowrap">{shortHex(String(v))}</span>
       </span>
     );
   if (name === "duration_ms" && typeof v === "number") return `${formatInt(v)} ms`;
   if (typeof v === "string" && /^0x[0-9a-fA-F]{40,}$/.test(v))
     return (
-      <span className="inline-flex items-center gap-1" title={v}>
+      <span className="inline-flex items-center gap-1 whitespace-nowrap" title={v}>
         {shortHex(v, 8, 6)}
         <CopyIconButton value={v} what={name} />
       </span>
@@ -378,18 +378,19 @@ export function ReceiptVerifier({ jobId }: { jobId: string }) {
                     <th scope="col">Field</th>
                     <th scope="col">API record</th>
                     <th scope="col">ExecPodReceiptRegistry</th>
-                    <th scope="col">
+                    <th scope="col" className="sticky right-0">
                       <span className="sr-only">Match</span>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {fieldChecks.map((c: ReceiptCheck) => (
-                    <tr key={c.name}>
+                    <tr key={c.name} className="group">
                       <td className="mono text-muted">{FIELD_LABELS[c.name] ?? c.name}</td>
-                      <td className="mono">{show(c.name, c.api, j)}</td>
-                      <td className="mono">{show(c.name, c.chain, j)}</td>
-                      <td>
+                      <td className="mono whitespace-normal">{show(c.name, c.api, j)}</td>
+                      <td className="mono whitespace-normal">{show(c.name, c.chain, j)}</td>
+                      {/* Pinned, so the result stays in view when the table scrolls sideways on phones. */}
+                      <td className="sticky right-0 bg-surface group-hover:bg-page">
                         {c.ok ? (
                           <span className="text-green-ink" title="match">
                             <CheckIcon />
