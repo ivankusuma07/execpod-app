@@ -18,7 +18,7 @@ export function NetworkBadge() {
 /** `action` replaces the default Launch Playground button (wallet pages pass Connect Wallet). */
 export function Header({ action }: { action?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-[rgba(243,245,241,0.92)] backdrop-blur-[2px]">
+    <header className="site-header sticky top-0 z-10 border-b border-line bg-[rgba(243,245,241,0.92)] backdrop-blur-[2px]">
       <nav
         aria-label="Main"
         className="mx-auto flex max-w-[1240px] items-center justify-between gap-6 px-6 py-3.5"
