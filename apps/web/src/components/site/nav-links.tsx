@@ -21,7 +21,7 @@ export function NavLinks() {
   const path = usePathname() ?? "/";
   const router = useRouter();
   return (
-    <div className="hidden flex-1 flex-wrap justify-center gap-7 text-sm min-[761px]:flex">
+    <div className="hidden gap-7 text-sm whitespace-nowrap min-[761px]:flex">
       {NAV.map((n) => {
         const on = isActive(path, n.href);
         return (
@@ -69,7 +69,7 @@ export function MobileNav() {
   return (
     <details ref={menu} className="group relative min-[761px]:hidden">
       <summary
-        className="flex size-9 items-center justify-center rounded-lg border border-line bg-surface group-open:border-line-strong"
+        className="flex size-10 items-center justify-center rounded-md border border-line bg-surface group-open:border-line-strong"
         aria-label="Menu"
       >
         <MenuIcon className="group-open:hidden" />
