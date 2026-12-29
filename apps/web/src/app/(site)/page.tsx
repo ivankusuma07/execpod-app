@@ -7,7 +7,7 @@ import { TokenCa } from "@/components/landing/token-ca";
 import { LinkButton } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Frame } from "@/components/ui/frame";
-import { NoMark, YesMark } from "@/components/ui/icons";
+import { NoMark, PlusIcon, YesMark } from "@/components/ui/icons";
 import { SectionHeader } from "@/components/ui/section";
 import { env, MCP_PACKAGE } from "@/lib/env";
 import { EXAMPLE } from "@/lib/examples";
@@ -510,9 +510,9 @@ export default function Landing() {
                 <span>{q}</span>
                 <span
                   aria-hidden="true"
-                  className="pm flex size-7 flex-none items-center justify-center rounded-full border border-line text-base leading-none transition-transform duration-150"
+                  className="pm flex size-7 flex-none items-center justify-center rounded-full border border-line transition-transform duration-150"
                 >
-                  +
+                  <PlusIcon />
                 </span>
               </summary>
               <p className="m-0 max-w-[640px] pb-5.5 text-[15px] leading-[1.65] text-muted">{a}</p>

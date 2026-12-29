@@ -10,7 +10,7 @@ import { explorerUrl } from "@/lib/env";
 import { formatInt, formatSeconds, padUsdg, shortHex, timeAgo } from "@/lib/format";
 import { CopyIconButton } from "../ui/copy-button";
 import { Frame } from "../ui/frame";
-import { ExternalIcon, SearchIcon } from "../ui/icons";
+import { ExternalIcon, NextIcon, PrevIcon, SearchIcon } from "../ui/icons";
 import { Pill } from "../ui/pill";
 import { Select, type SelectOption } from "../ui/select";
 
@@ -237,9 +237,9 @@ export function Explorer() {
                 type="button"
                 disabled={page === 0}
                 onClick={() => setCursors((c) => c.slice(0, -1))}
-                className="min-h-9 rounded-full border border-line bg-surface px-3.5 text-[13px] disabled:text-faint"
+                className="flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] disabled:text-faint"
               >
-                ← Prev
+                <PrevIcon /> Prev
               </button>
               <span className="rounded-full border border-ink bg-ink px-3.5 py-1.5 text-[13px] text-surface">
                 {page + 1}
@@ -248,9 +248,9 @@ export function Explorer() {
                 type="button"
                 disabled={!q.data?.next_cursor}
                 onClick={() => q.data?.next_cursor && setCursors((c) => [...c, q.data!.next_cursor!])}
-                className="min-h-9 rounded-full border border-line bg-surface px-3.5 text-[13px] disabled:text-faint"
+                className="flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] disabled:text-faint"
               >
-                Next →
+                Next <NextIcon />
               </button>
             </div>
           </div>

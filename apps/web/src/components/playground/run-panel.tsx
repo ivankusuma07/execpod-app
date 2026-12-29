@@ -7,7 +7,7 @@ import { env } from "@/lib/env";
 import { elapsed, formatInt, localTime } from "@/lib/format";
 import { Button } from "../ui/button";
 import { Frame } from "../ui/frame";
-import { ExternalIcon } from "../ui/icons";
+import { CheckIcon, ExternalIcon } from "../ui/icons";
 import { Pill } from "../ui/pill";
 import { SMART_ACCOUNT_MESSAGE, type Phase, type usePaidRun } from "./use-paid-run";
 
@@ -62,7 +62,7 @@ export function RunPanel(p: {
     {
       label: "Check allowance",
       st: allowanceDone ? "done" : p.phase === "needs_allowance" || approving ? "active" : "todo",
-      meta: allowanceDone ? "Permit2 ✓" : p.phase === "needs_allowance" || approving ? "approval needed" : "",
+      meta: allowanceDone ? "Permit2" : p.phase === "needs_allowance" || approving ? "approval needed" : "",
     },
     {
       label: "Sign USDG cap",
@@ -270,7 +270,7 @@ export function RunPanel(p: {
                     : "border-line bg-surface text-faint"
               }`}
             >
-              {s.st === "done" ? "✓" : i + 1}
+              {s.st === "done" ? <CheckIcon /> : i + 1}
             </span>
             <span className="flex min-w-0 flex-1 justify-between gap-3 pt-0.5">
               <span className={`text-[15px] ${s.st === "todo" ? "text-muted" : "text-ink"}`}>
