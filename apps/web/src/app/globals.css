@@ -33,6 +33,14 @@
   --font-serif: var(--font-newsreader), Georgia, serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
+  --animate-pop: pop 120ms ease-out;
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
   --animate-tick: tick 40s linear infinite;
   @keyframes tick {
     from {

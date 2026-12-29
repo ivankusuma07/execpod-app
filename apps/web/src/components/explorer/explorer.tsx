@@ -12,11 +12,17 @@ import { CopyIconButton } from "../ui/copy-button";
 import { Frame } from "../ui/frame";
 import { ExternalIcon, SearchIcon } from "../ui/icons";
 import { Pill } from "../ui/pill";
+import { Select, type SelectOption } from "../ui/select";
 
 const PAGE_SIZE = 25;
 const BYTES32 = /^0x[0-9a-fA-F]{64}$/;
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 type Status = "" | "completed" | "timeout";
+const STATUS_OPTIONS: SelectOption[] = [
+  { value: "", label: "All" },
+  { value: "completed", label: "Completed", dot: "green" },
+  { value: "timeout", label: "Timeout", dot: "amber" },
+];
 
 /** Measured height of the explorer with no rows (375 px: 883, 768: 643, 1280: 569), reserved while it loads. */
 export const EXPLORER_MIN_H = "min-h-[890px] md:min-h-[650px] xl:min-h-[580px]";
@@ -156,19 +162,15 @@ export function Explorer() {
                 );
               })}
             </div>
-            <label className="sr-only" htmlFor="explorer-status">
-              Status
-            </label>
-            <select
+            <Select
               id="explorer-status"
+              label="Status"
+              prefix="Status"
               value={status}
-              onChange={(e) => setFilters({ status: e.target.value })}
-              className="inp mono !w-auto !bg-surface text-[13px]"
-            >
-              <option value="">Status: all</option>
-              <option value="completed">completed</option>
-              <option value="timeout">timeout</option>
-            </select>
+              options={STATUS_OPTIONS}
+              onChange={(v) => setFilters({ status: v })}
+              className="!w-[200px] !bg-surface text-[13px]"
+            />
           </div>
           {searchMsg ? (
             <p role="alert" className="m-0 border-b border-line px-4 py-3 text-sm text-red">
