@@ -9,6 +9,10 @@ const xName = env.xUrl ? new URL(env.xUrl).pathname.split("/")[1] : undefined;
 /** X handle for the link preview tags. */
 export const X_CREDIT = xName ? { site: `@${xName}`, creator: `@${xName}` } : {};
 
+export const CARD_SIZE = { width: 1200, height: 630 };
+export const CARD_ALT = "ExecPod job receipt: template, GPU seconds, USDG paid and the on-chain record";
+export const cardPath = (jobId: string) => `/receipts/${jobId.toLowerCase()}/card.png`;
+
 type Shared = Pick<Receipt, "job_id" | "template_id" | "duration_ms" | "cost_usdg">;
 
 export const shareText = (r: Omit<Shared, "job_id">) =>
