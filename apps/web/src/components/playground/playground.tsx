@@ -218,7 +218,7 @@ export function Playground() {
             : "—";
 
   return (
-    <section className="mx-auto grid max-w-[1240px] items-start gap-6 px-6 pb-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    <section className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-6 px-6 pb-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       {/* ------------------------------------------------------------ configure */}
       {/* Separate Suspense boundaries let React hydrate panel by panel and yield in between (TBT). */}
       <Suspense>
