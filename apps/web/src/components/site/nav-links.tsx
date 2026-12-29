@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { prefetchFor } from "@/lib/prefetch";
+import { CloseIcon, MenuIcon } from "../ui/icons";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -71,22 +72,8 @@ export function MobileNav() {
         className="flex size-9 items-center justify-center rounded-lg border border-line bg-surface group-open:border-line-strong"
         aria-label="Menu"
       >
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path
-            className="group-open:hidden"
-            d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          <path
-            className="hidden group-open:block"
-            d="m4 4 8 8m0-8-8 8"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-        </svg>
+        <MenuIcon className="group-open:hidden" />
+        <CloseIcon className="hidden group-open:block" />
       </summary>
       <nav
         aria-label="Mobile"

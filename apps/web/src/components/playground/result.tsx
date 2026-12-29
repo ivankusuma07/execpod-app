@@ -5,7 +5,7 @@ import Link from "next/link";
 import { explorerUrl } from "@/lib/env";
 import { formatInt } from "@/lib/format";
 import { Frame } from "../ui/frame";
-import { CheckIcon, ExternalIcon } from "../ui/icons";
+import { CheckIcon, CrossIcon, ExternalIcon } from "../ui/icons";
 import { Pill } from "../ui/pill";
 import type { Output } from "./use-paid-run";
 import { gpuDetail, gpuLabel } from "@execpod/shared/gpus";
@@ -127,7 +127,7 @@ export function ResultPanel({ job, output }: { job: JobResponse; output: Output 
           aria-hidden="true"
           className={`flex size-5 items-center justify-center rounded-full ${failed ? "bg-amber text-surface" : "bg-green"}`}
         >
-          <CheckIcon size={11} />
+          {failed ? <CrossIcon size={12} /> : <CheckIcon size={12} />}
         </span>
         <h3 className="m-0 text-base font-semibold" role="status">
           {failed
