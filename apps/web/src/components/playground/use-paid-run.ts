@@ -52,12 +52,26 @@ export interface RunRequest {
 export type Output =
   { state: "loading" } | { state: "ready"; bytes: Uint8Array } | { state: "none" } | { state: "failed" };
 
-type Flow =
+/** Price when the run started, in base units, so editing the form meanwhile does not change the meter. */
+export interface Rate {
+  perSec: bigint;
+  fee: bigint;
+}
+
+export type Flow =
   | { kind: "idle" }
   | { kind: "tx"; what: "approve" | "faucet"; hash?: Hex }
   | { kind: "signing" }
-  | { kind: "running"; jobId: Hex; job: JobResponse | null; queuedAt: number; runningAt: number | null }
-  | { kind: "success"; job: JobResponse; output: Output; signed: boolean }
+  | {
+      kind: "running";
+      jobId: Hex;
+      job: JobResponse | null;
+      queuedAt: number;
+      runningAt: number | null;
+      rate: Rate;
+      maxUsdg: string;
+    }
+  | { kind: "success"; job: JobResponse; output: Output; signed: boolean; maxUsdg: string }
   | { kind: "error"; code: string; message: string; jobId?: Hex };
 
 /**
@@ -177,7 +191,8 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
   );
 
   const run = useCallback(
-    async (r: RunRequest) => {
+    async (r: RunRequest, rate: Rate) => {
+      const { maxUsdg } = r;
       if (!address || !walletClient) return;
       // The connected wallet as a viem account: the SDK signs the x402 upto payload through it and
       // refuses anything above max_usdg, another asset or another network before asking the wallet.
@@ -212,13 +227,13 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
         const queuedAt = Date.now();
         // Timed here, not from started_at: the API only learns that from the worker when the job ends.
         let runningAt: number | null = null;
-        setFlow({ kind: "running", jobId, job: null, queuedAt, runningAt });
+        setFlow({ kind: "running", jobId, job: null, queuedAt, runningAt, rate, maxUsdg });
         for (;;) {
           if (!alive.current) return;
           const job = await client.getJob(jobId, { accessToken: created.access_token });
           if (!alive.current) return;
           if (isJobSettled(job) && job.receipt_status !== "pending") {
-            const show = (output: Output) => setFlow({ kind: "success", job, output, signed: true });
+            const show = (output: Output) => setFlow({ kind: "success", job, output, signed: true, maxUsdg });
             void balance.refetch();
             if (job.status === "failed") return show({ state: "none" });
             show({ state: "loading" });
@@ -230,13 +245,13 @@ export function usePaidRun(usdg: Address | null, maxUsdg: string) {
             if (alive.current)
               setFlow((f) =>
                 f.kind === "success" && f.job.job_id === job.job_id
-                  ? { kind: "success", job, output, signed: true }
+                  ? { kind: "success", job, output, signed: true, maxUsdg }
                   : f,
               );
             return;
           }
           if (job.status !== "queued") runningAt ??= Date.now();
-          setFlow({ kind: "running", jobId, job, queuedAt, runningAt });
+          setFlow({ kind: "running", jobId, job, queuedAt, runningAt, rate, maxUsdg });
           if (Date.now() - queuedAt > MAX_WAIT_MS)
             throw new Error("Still running after 35 min; check the receipt page later.");
           await new Promise((res) => setTimeout(res, POLL_MS));

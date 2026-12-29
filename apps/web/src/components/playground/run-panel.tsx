@@ -4,14 +4,14 @@ import { formatUsdg } from "@execpod/shared/money";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { env } from "@/lib/env";
-import { elapsed, formatInt, localTime } from "@/lib/format";
+import { localTime } from "@/lib/format";
 import { Button } from "../ui/button";
 import { Frame } from "../ui/frame";
-import { CheckIcon, ExternalIcon } from "../ui/icons";
+import { ExternalIcon } from "../ui/icons";
 import { Pill } from "../ui/pill";
-import { SMART_ACCOUNT_MESSAGE, type Phase, type usePaidRun } from "./use-paid-run";
+import { CostMeter, hasRun, PaymentSteps } from "./payment-flow";
+import { SMART_ACCOUNT_MESSAGE, type Flow, type Phase } from "./use-paid-run";
 
-type Flow = ReturnType<typeof usePaidRun>["flow"];
 type Tone = "neutral" | "amber" | "red";
 
 /** Longer than a normal cold start, so the user hears that this one is slow. */
@@ -42,53 +42,11 @@ export function RunPanel(p: {
   }, [f.kind]);
 
   const approving = f.kind === "tx" && f.what === "approve";
-  const allowanceDone =
-    !["disconnected", "wrong_network", "unsupported_wallet", "needs_allowance"].includes(p.phase) &&
-    !approving;
-  const signed = f.kind === "running" || f.kind === "success";
-  const ran = f.kind === "success" || Boolean(job && ["completed", "failed", "timeout"].includes(job.status));
-  const settled = f.kind === "success";
+  const ran = hasRun(job);
   const waiting = f.kind === "running" && (job?.status ?? "queued") === "queued";
   const waitedMs = f.kind === "running" ? (f.runningAt ?? now) - f.queuedAt : 0;
-  const timer =
-    f.kind !== "running"
-      ? ""
-      : f.runningAt === null
-        ? `waited ${elapsed(waitedMs)}`
-        : `running · ${elapsed(now - f.runningAt)}`;
-
-  type St = "todo" | "active" | "done";
-  const steps: { label: string; st: St; meta: string }[] = [
-    {
-      label: "Check allowance",
-      st: allowanceDone ? "done" : p.phase === "needs_allowance" || approving ? "active" : "todo",
-      meta: allowanceDone ? "Permit2" : p.phase === "needs_allowance" || approving ? "approval needed" : "",
-    },
-    {
-      label: "Sign USDG cap",
-      st: signed ? "done" : p.phase === "pending_signature" ? "active" : "todo",
-      meta: signed || p.phase === "pending_signature" ? `upto ${p.maxUsdg}` : "",
-    },
-    {
-      label: waiting ? "Waiting for a free GPU (not billed)" : "Running on a Runpod GPU",
-      st: ran ? "done" : f.kind === "running" ? "active" : "todo",
-      meta: ran && job?.duration_ms != null ? `${formatInt(job.duration_ms)} ms billed` : timer,
-    },
-    {
-      label: "Settled + receipt",
-      st: settled ? "done" : ran ? "active" : "todo",
-      meta:
-        settled && job
-          ? job.receipt_status === "recorded"
-            ? "receipt recorded"
-            : job.settlement_status === "not_charged"
-              ? "not charged"
-              : job.receipt_status
-          : ran && job
-            ? job.settlement_status
-            : "",
-    },
-  ];
+  // A run keeps the cap it was signed with, even if the form is edited meanwhile.
+  const maxUsdg = f.kind === "running" || f.kind === "success" ? f.maxUsdg : p.maxUsdg;
 
   const usdg = p.balance !== undefined ? formatUsdg(p.balance) : null;
   const notice = ((): { tone: Tone; text: string } | null => {
@@ -253,38 +211,8 @@ export function RunPanel(p: {
         <h2 className="m-0 text-base font-semibold">Run paid job</h2>
         <span className="lbl">Step 2 of 2</span>
       </div>
-      <ol className="m-0 mb-5 flex list-none flex-col p-0" aria-label="Paid flow">
-        {steps.map((s, i) => (
-          <li
-            key={s.label}
-            className="flex items-start gap-3.5 pb-3.5"
-            aria-current={s.st === "active" ? "step" : undefined}
-          >
-            <span
-              aria-hidden="true"
-              className={`mono flex size-6 flex-none items-center justify-center rounded-full border text-xs ${
-                s.st === "done"
-                  ? "border-green bg-green text-ink"
-                  : s.st === "active"
-                    ? "border-green bg-green-wash text-green-ink"
-                    : "border-line bg-surface text-faint"
-              }`}
-            >
-              {s.st === "done" ? <CheckIcon /> : i + 1}
-            </span>
-            <span className="flex min-w-0 flex-1 justify-between gap-3 pt-0.5">
-              <span className={`text-[15px] ${s.st === "todo" ? "text-muted" : "text-ink"}`}>
-                {s.label}
-                <span className="sr-only">
-                  {" "}
-                  ({s.st === "done" ? "done" : s.st === "active" ? "in progress" : "not started"})
-                </span>
-              </span>
-              <span className="mono text-xs text-muted">{s.meta}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
+      <PaymentSteps phase={p.phase} flow={f} maxUsdg={maxUsdg} now={now} />
+      <CostMeter flow={f} now={now} />
       {notice ? (
         <p
           role={notice.tone === "red" ? "alert" : "status"}
@@ -313,7 +241,7 @@ export function RunPanel(p: {
       ) : null}
       {button}
       <div className="mono mt-2.5 text-center text-xs text-muted">
-        Signs up to {p.maxUsdg} USDG on {env.chainName}
+        Signs up to {maxUsdg} USDG on {env.chainName}
         {env.isTestnet ? (
           <>
             {" "}
