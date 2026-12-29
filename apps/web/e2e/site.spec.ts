@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { apiDown, apiEmpty, expect, main, test } from "./fixtures";
+import { apiDown, apiEmpty, expect, main, test, verifiedReceipt } from "./fixtures";
 
 const ROUTES = [
   "/",
@@ -133,4 +133,42 @@ test("docs examples carry this build's network values, not placeholders", async 
     await expect(main).toContainText(text);
     await expect(main).not.toContainText(/%[A-Z_]+%/);
   }
+});
+
+test.describe("verify it yourself, on the landing page", () => {
+  const ID = `0x${"5f".repeat(32)}`;
+  const run = async (page: Page) => {
+    await page.goto("/");
+    await main(page).getByRole("button", { name: "Check the latest receipt" }).click();
+    return main(page).getByTestId("verify-live");
+  };
+
+  test("checks the newest receipt against the chain", async ({ page }) => {
+    await verifiedReceipt(page, ID);
+    const box = await run(page);
+    await expect(box.getByRole("status")).toContainText("Verified. 20.2 GPU seconds of embedding");
+    await expect(box.getByText("(passed)")).toHaveCount(3);
+    await expect(box.getByRole("link", { name: "Open the full receipt" })).toHaveAttribute(
+      "href",
+      `/receipts/${ID}`,
+    );
+    await expect(main(page).getByRole("button", { name: "Check again" })).toBeEnabled();
+  });
+
+  test("says so when the payment does not match", async ({ page }) => {
+    await verifiedReceipt(page, ID, 1n);
+    const box = await run(page);
+    await expect(box.getByRole("status")).toContainText("Something does not match");
+    await expect(box.getByRole("listitem").filter({ hasText: "The payment is exact" })).toContainText(
+      "(failed)",
+    );
+  });
+
+  test("no receipts, or no API", async ({ page }) => {
+    await apiEmpty(page);
+    await expect((await run(page)).getByRole("status")).toContainText("No receipts yet");
+    await apiDown(page);
+    await main(page).getByRole("button", { name: "Check again" }).click();
+    await expect(main(page).getByTestId("verify-live").getByRole("status")).toContainText("Could not reach");
+  });
 });

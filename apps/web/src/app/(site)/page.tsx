@@ -4,6 +4,7 @@ import { HeroPreview } from "@/components/landing/hero-preview";
 import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { Telemetry } from "@/components/landing/telemetry";
 import { TokenCa } from "@/components/landing/token-ca";
+import { VerifyLive } from "@/components/landing/verify-live";
 import { LinkButton } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Frame } from "@/components/ui/frame";
@@ -244,6 +245,15 @@ export default function Landing() {
             ))}
           </ol>
         </Frame>
+      </section>
+
+      {/* PROOF */}
+      <section
+        id="verify"
+        aria-labelledby="verify-title"
+        className="reveal mx-auto max-w-[1240px] px-6 pt-28"
+      >
+        <VerifyLive />
       </section>
 
       {/* TEMPLATES */}
