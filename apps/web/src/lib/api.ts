@@ -69,9 +69,9 @@ export function listReceipts(q: {
   return apiJson(`/v1/receipts${qs ? `?${qs}` : ""}`, receiptsResponseSchema);
 }
 
-export async function getReceipt(jobId: string): Promise<Receipt | null> {
+export async function getReceipt(jobId: string, timeoutMs?: number): Promise<Receipt | null> {
   try {
-    return await apiJson(`/v1/receipts/${jobId}`, receiptItemSchema);
+    return await apiJson(`/v1/receipts/${jobId}`, receiptItemSchema, { timeoutMs });
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) return null;
     throw e;

@@ -11,11 +11,12 @@ import { ApiError, getReceipt } from "@/lib/api";
 import { env, explorerUrl } from "@/lib/env";
 import { formatInt, shortHex, utcTime } from "@/lib/format";
 import { getJob, keccakOf, outputAccessMessage, outputBytes } from "@/lib/output";
+import { shareOnXUrl } from "@/lib/receipt-share";
 import { readClient, tokenKey } from "@/lib/sdk";
-import { Button } from "../ui/button";
+import { Button, LinkButton } from "../ui/button";
 import { CopyIconButton } from "../ui/copy-button";
 import { Frame, PanelHeader } from "../ui/frame";
-import { CheckIcon, CrossIcon, ExternalIcon } from "../ui/icons";
+import { CheckIcon, CrossIcon, ExternalIcon, XLogo } from "../ui/icons";
 import { Pill } from "../ui/pill";
 import { gpuLabel } from "@execpod/shared/gpus";
 
@@ -248,16 +249,24 @@ export function ReceiptVerifier({ jobId }: { jobId: string }) {
               <CopyIconButton value={id} what="job ID" />
             </div>
           </div>
-          {receiptUrl ? (
-            <a
-              href={receiptUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-4 text-sm hover:border-line-strong"
-            >
-              Open on Blockscout <ExternalIcon />
-            </a>
-          ) : null}
+          <div className="flex flex-wrap gap-2.5">
+            {/* Only a receipt that passed its checks is worth sharing. */}
+            {r && banner.tone === "green" ? (
+              <LinkButton href={shareOnXUrl(r)} className="!text-sm">
+                <XLogo size={14} /> Share on X
+              </LinkButton>
+            ) : null}
+            {receiptUrl ? (
+              <a
+                href={receiptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-4 text-sm hover:border-line-strong"
+              >
+                Open on Blockscout <ExternalIcon />
+              </a>
+            ) : null}
+          </div>
         </div>
       </section>
 

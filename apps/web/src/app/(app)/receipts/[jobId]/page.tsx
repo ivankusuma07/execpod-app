@@ -2,17 +2,34 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ReceiptVerifier } from "@/components/receipt/verifier";
 import { Frame } from "@/components/ui/frame";
+import { getReceipt } from "@/lib/api";
+import { shareText, X_CREDIT } from "@/lib/receipt-share";
+
+const JOB_ID = /^0x[0-9a-fA-F]{64}$/;
 
 type Props = { params: Promise<{ jobId: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { jobId } = await params;
-  return { title: `Receipt ${jobId.slice(0, 10)}…`, robots: { index: false } };
+  const title = `Receipt ${jobId.slice(0, 10)}…`;
+  const r = JOB_ID.test(jobId) ? await getReceipt(jobId.toLowerCase(), 3_000).catch(() => null) : null;
+  // The link preview; its picture is opengraph-image.tsx in this folder.
+  const card = {
+    title: r ? `${r.template_id} job receipt · ExecPod` : "Job receipt · ExecPod",
+    description: r ? shareText(r) : "A GPU job paid per second in USDG, with a receipt on-chain.",
+  };
+  return {
+    title,
+    description: card.description,
+    robots: { index: false },
+    openGraph: { type: "website", siteName: "ExecPod", ...card },
+    twitter: { card: "summary_large_image", ...X_CREDIT, ...card },
+  };
 }
 
 export default async function ReceiptPage({ params }: Props) {
   const { jobId } = await params;
-  if (!/^0x[0-9a-fA-F]{64}$/.test(jobId)) {
+  if (!JOB_ID.test(jobId)) {
     return (
       <section className="mx-auto max-w-[1240px] px-6 py-16">
         <Frame className="p-6" role="alert">

@@ -150,6 +150,10 @@ test("a settled job is shown at once, while its output file is still downloading
   await expect(panel).toHaveAttribute("data-phase", "success");
   await expect(result.getByTestId("charged")).toHaveText("0.019638");
   await expect(result).toContainText("includes 0.015 USDG job fee");
+  const share = new URL((await result.getByRole("link", { name: "Share on X" }).getAttribute("href"))!);
+  expect(share.origin + share.pathname).toBe("https://x.com/intent/post");
+  expect(share.searchParams.get("text")).toContain("20.2 GPU seconds for 0.019638 USDG");
+  expect(share.searchParams.get("url")).toContain(`/receipts/${JOB}`);
   await expect(result.getByTestId("output-status")).toContainText("Downloading");
   await expect(result.getByRole("button", { name: "Download output" })).toHaveCount(0);
 
