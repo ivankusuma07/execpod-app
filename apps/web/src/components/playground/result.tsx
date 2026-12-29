@@ -4,8 +4,9 @@ import type { JobResponse } from "@execpod/shared/schemas/api";
 import Link from "next/link";
 import { explorerUrl } from "@/lib/env";
 import { formatInt } from "@/lib/format";
+import { shareOnXUrl } from "@/lib/receipt-share";
 import { Frame } from "../ui/frame";
-import { CheckIcon, CrossIcon, ExternalIcon } from "../ui/icons";
+import { CheckIcon, CrossIcon, ExternalIcon, XLogo } from "../ui/icons";
 import { Pill } from "../ui/pill";
 import type { Output } from "./use-paid-run";
 import { gpuDetail, gpuLabel } from "@execpod/shared/gpus";
@@ -199,6 +200,16 @@ export function ResultPanel({ job, output }: { job: JobResponse; output: Output 
           >
             View receipt <ExternalIcon />
           </Link>
+        ) : null}
+        {job.receipt_status === "recorded" && job.duration_ms != null && job.cost_usdg ? (
+          <a
+            href={shareOnXUrl({ ...job, duration_ms: job.duration_ms, cost_usdg: job.cost_usdg })}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-green-line bg-surface px-3.5 text-sm hover:border-line-strong"
+          >
+            <XLogo size={13} /> Share on X
+          </a>
         ) : null}
         {pay ? (
           <a
