@@ -54,6 +54,19 @@ export const CrossIcon = ({ size = 13, className }: P) => (
   </svg>
 );
 
+export const ChevronIcon = ({ size = 14, className }: P) => (
+  <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden="true" className={className}>
+    <path
+      d="m3.5 5.25 3.5 3.5 3.5-3.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 export const SearchIcon = ({ size = 16, className }: P) => (
   <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" className={className}>
     <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" fill="none" />

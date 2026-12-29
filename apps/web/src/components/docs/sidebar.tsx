@@ -17,6 +17,7 @@ export function DocsSidebar() {
               return (
                 <li key={i.href}>
                   <Link
+                    onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")}
                     href={i.href}
                     aria-current={on ? "page" : undefined}
                     className={`block rounded-md px-2.5 py-1.5 ${on ? "bg-green-wash font-medium text-ink" : "text-muted hover:text-ink"}`}

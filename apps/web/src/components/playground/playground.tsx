@@ -17,6 +17,7 @@ import { SAMPLES } from "@/lib/samples";
 import { curlSnippet, mcpSnippet, sdkSnippet } from "@/lib/snippets";
 import { CopyButton } from "../ui/copy-button";
 import { Frame, PanelHeader } from "../ui/frame";
+import { Select } from "../ui/select";
 import { Dot } from "../ui/pill";
 import { TabList } from "../ui/tabs";
 import { ResultPanel } from "./result";
@@ -260,16 +261,17 @@ export function Playground() {
               <label className="lbl" htmlFor="model">
                 Model
               </label>
-              <select
-                id="model"
-                className="inp mono"
-                value={activeModel}
-                onChange={(e) => setModel(e.target.value)}
-              >
-                {info.models.map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </select>
+              {info.models.length > 1 ? (
+                <Select
+                  id="model"
+                  label="Model"
+                  value={activeModel}
+                  options={info.models.map((m) => ({ value: m }))}
+                  onChange={setModel}
+                />
+              ) : (
+                <input id="model" readOnly className="inp mono" value={activeModel} />
+              )}
               <span className="text-[13px] text-muted">
                 One approved model per template in v1. Others are rejected before payment.
               </span>
@@ -352,21 +354,13 @@ export function Playground() {
                     {k}
                   </label>
                   {s.type === "boolean" || s.enum ? (
-                    <select
+                    <Select
                       id={`p-${k}`}
-                      className="inp mono"
+                      label={k}
                       value={String(params[k])}
-                      onChange={(e) =>
-                        setParams({
-                          ...params,
-                          [k]: s.type === "boolean" ? e.target.value === "true" : e.target.value,
-                        })
-                      }
-                    >
-                      {(s.enum ?? ["true", "false"]).map((o) => (
-                        <option key={o}>{o}</option>
-                      ))}
-                    </select>
+                      options={(s.enum ?? ["true", "false"]).map((o) => ({ value: String(o) }))}
+                      onChange={(v) => setParams({ ...params, [k]: s.type === "boolean" ? v === "true" : v })}
+                    />
                   ) : (
                     <input
                       id={`p-${k}`}
